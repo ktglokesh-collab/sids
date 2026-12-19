@@ -1,0 +1,45 @@
+digraph G {
+ graph [rankdir=LR,bgcolor="white",pad="0.32",nodesep="0.72",ranksep="0.95",fontname="Arial",labelloc="t",label="ResolveIQ | DFD Level 1 — Core Processes, Data Stores and External Entities",fontsize=26,splines=polyline,outputorder=edgesfirst];
+ node [fontname="Arial",fontsize=21,color="#49637B",margin="0.25,0.20",penwidth=1.5];
+ edge [fontname="Arial",fontsize=17,color="#52677A",arrowsize=0.85,penwidth=1.3];
+ subgraph cluster_proc {
+  label="RESOLVEIQ PROCESSING BOUNDARY"; color="#8CA7BE"; style="rounded"; fontsize=20; margin=24;
+  P1 [label="P1 | Intake & validate\nSchema, duplicates, attachments",shape=box,style="rounded,filled",fillcolor="#EAF2FB"];
+  P2 [label="P2 | Understand complaint\nLanguage, category, urgency, evidence",shape=box,style="rounded,filled",fillcolor="#EAF2FB"];
+  P3 [label="P3 | Resolve context\nCustomer, order, delivery, batch",shape=box,style="rounded,filled",fillcolor="#EAF2FB"];
+  P4 [label="P4 | Policy & risk evaluation\nEffective rules, evidence, authority",shape=box,style="rounded,filled",fillcolor="#FFF1D9"];
+  P5 [label="P5 | Human resolution\nApprove, edit, reject, escalate",shape=box,style="rounded,filled",fillcolor="#E5F5EA"];
+  P6 [label="P6 | Cross-case detection\nBatch, route, rider rates",shape=box,style="rounded,filled",fillcolor="#E5F5EA"];
+  P7 [label="P7 | Investigation / CAPA\nRoot cause, action, effectiveness",shape=box,style="rounded,filled",fillcolor="#F2EAFE"];
+ }
+ D1 [label="D1 | Complaint & evidence",shape=cylinder,style=filled,fillcolor="#F5F8FC"];
+ D2 [label="D2 | Context snapshots",shape=cylinder,style=filled,fillcolor="#F5F8FC"];
+ D3 [label="D3 | Policy registry",shape=cylinder,style=filled,fillcolor="#FFF7E9"];
+ D4 [label="D4 | Decision / audit ledger",shape=cylinder,style=filled,fillcolor="#F5F8FC"];
+ D5 [label="D5 | Incidents / metrics / actions",shape=cylinder,style=filled,fillcolor="#F0F8F1"];
+ C [label="Customer channels\nApp, web, phone",shape=box,style="rounded,filled",fillcolor="#E8F1FC"];
+ A [label="Support agent",shape=box,style="rounded,filled",fillcolor="#E8F1FC"];
+ O [label="Operations / QA",shape=box,style="rounded,filled",fillcolor="#E8F1FC"];
+ X [label="Commerce / OMS / delivery / QA\nAPIs or CSV pilot sources",shape=box,style="rounded,filled",fillcolor="#EFF7E9"];
+ AI [label="Approved AI gateway\nText / vision / OCR",shape=box,style="rounded,filled",fillcolor="#F4EDFF"];
+ C -> P1;
+ P1 -> D1;
+ P1 -> P2;
+ P2 -> AI [dir=both];
+ P2 -> P3;
+ X -> P3;
+ P3 -> D2;
+ P3 -> P4;
+ D3 -> P4;
+ P4 -> P5;
+ A -> P5 [dir=both];
+ P5 -> D4;
+ P5 -> C;
+ D1 -> P6;
+ D2 -> P6;
+ P6 -> D5;
+ P6 -> P7;
+ O -> P7 [dir=both];
+ P7 -> D5;
+ P7 -> D4;
+}

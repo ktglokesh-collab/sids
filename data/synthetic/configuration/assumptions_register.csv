@@ -1,0 +1,13 @@
+assumption_id,assumption,status,validation
+A-01,400 interactions; 360 initial cases and 40 repeat contacts,DEMO_ONLY,Replace with authorised anonymised history.
+A-02,Use four public D2C markets for synthetic realism; distribution illustrative,PROVISIONAL,Confirm pilot market.
+A-03,10-category taxonomy derived from PS2 examples,PROVISIONAL,Map to actual support taxonomy.
+A-04,Demo policy rules non-authoritative,NOT_PRODUCTION_VALID,Obtain signed policy master and effective dates.
+A-05,Stable order/customer/delivery keys assumed in benchmark,UNKNOWN_INTERNALLY,Confirm actual source schema and matchability.
+A-06,Batch-to-order-line reference assumed in benchmark,UNKNOWN_INTERNALLY,Confirm QA traceability data relationship.
+A-07,Consequential refunds/denials/QA determinations human-controlled,SAFE_DEFAULT,Confirm delegation matrix.
+A-08,Customer status experience augments existing channels,PROVISIONAL,Confirm app/deep-link feasibility.
+A-09,CSV/mock connectors for contest; API/webhooks for pilot if approved,DESIGN_DECISION,IT/security approval.
+A-10,No image pixels in synthetic pack,CONFIRMED_LIMITATION,Separate labelled visual corpus needed.
+A-11,Synthetic exposure denominators and planted incidents,DEMO_ONLY,Backtest with real denominator data.
+A-12,Public policy snapshots differ,OPEN_DEPENDENCY,Obtain authoritative policy and version history.

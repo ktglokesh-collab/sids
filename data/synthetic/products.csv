@@ -1,0 +1,9 @@
+product_id,product_name,handling_class,synthetic_record
+MILK_COW_1L,Cow Milk 1L,fresh_dairy,True
+MILK_BUFFALO_1L,Buffalo Milk 1L,fresh_dairy,True
+MILK_A2_COW_1L,A2 Cow Milk 1L,fresh_dairy,True
+CURD_COW_500G,Cow Curd 500g,fresh_dairy,True
+PANEER_200G,Malai Paneer 200g,fresh_dairy,True
+BUTTERMILK_500ML,Buttermilk 500ml,fresh_dairy,True
+GHEE_500ML,Cow Ghee 500ml,ambient_dairy,True
+BUTTER_100G,Butter 100g,chilled_dairy,True

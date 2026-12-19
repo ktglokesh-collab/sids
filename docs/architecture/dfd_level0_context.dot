@@ -1,0 +1,19 @@
+
+digraph G {
+graph [rankdir=LR,bgcolor="white",pad="0.2",nodesep="0.45",ranksep="0.65",fontname="Arial",labelloc="t",label="ResolveIQ | DFD Level 0 — Context",fontsize=20];
+node [shape=box,style="rounded,filled",fillcolor="#F3F7FA",color="#43617E",fontname="Arial",fontsize=10,margin="0.14,0.09"];
+edge [color="#52677A",fontname="Arial",fontsize=9,arrowsize=0.7];
+C [label="Customer channels\nApp · Web form · Phone",fillcolor="#E8F1FC"];
+A [label="Support agent",fillcolor="#E8F1FC"];
+O [label="Operations / QA",fillcolor="#E8F1FC"];
+S [label="Existing systems\nCommerce / OMS / Delivery / QA",fillcolor="#EFF7E9"];
+P [label="Approved policy\nrepository",fillcolor="#FFF2DF"];
+M [label="Approved AI gateway\nLLM / Vision / OCR",fillcolor="#F4EDFF"];
+R [label="RESOLVEIQ\nCustomer resolution +\noperational intelligence",shape=ellipse,fillcolor="#DDF3E5",color="#23834C",fontsize=13,width=2.8,height=1.3];
+C -> R [label="Complaint, evidence, status query"]; R -> C [label="Customer-safe status / update"];
+A -> R [dir=both,label="Review / approve / correct"];
+O -> R [dir=both,label="Alerts / investigate / act"];
+S -> R [dir=both,label="Order / delivery / batch evidence"];
+P -> R [label="Effective-dated approved rules"];
+R -> M [dir=both,label="Minimised untrusted input / structured inference"];
+}

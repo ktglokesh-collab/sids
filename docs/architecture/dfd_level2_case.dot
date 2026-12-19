@@ -1,0 +1,20 @@
+digraph G {
+graph [rankdir=LR,bgcolor="white",pad="0.25",nodesep="0.35",ranksep="0.65",fontname="Arial",labelloc="t",label="ResolveIQ | DFD Level 2 — Case Decision Workflow",fontsize=24];
+node [shape=box,style="rounded,filled",fillcolor="#F3F7FA",color="#43617E",fontname="Arial",fontsize=13,margin="0.18,0.12",penwidth=1.2];
+edge [color="#52677A",fontname="Arial",fontsize=11,arrowsize=0.75,penwidth=1.1];
+S [label="1. New customer\ninteraction",fillcolor="#E8F1FC"];
+V [label="2. Validate, deduplicate\nand scan attachment",fillcolor="#E8F1FC"];
+C [label="3. Understand text, language\nand visible evidence",fillcolor="#E8F1FC"];
+Q [label="4. High-risk, low-confidence\nor identity mismatch?",shape=diamond,fillcolor="#FFF1D9"];
+H [label="Human triage /\nQA review",fillcolor="#FFE9E6"];
+E [label="5. Resolve exact order,\ndelivery and batch",fillcolor="#E8F1FC"];
+P [label="6. Select policy effective\non governing order date",fillcolor="#FFF1D9"];
+R [label="7. Deterministic rules\nand authority check",fillcolor="#FFF1D9"];
+X [label="Manual fallback /\nrequest information",fillcolor="#FFE9E6"];
+A [label="8. Agent reviews\nrecommendation and draft",fillcolor="#E5F5EA"];
+D [label="9. Approved response /\nremedy instruction",fillcolor="#E5F5EA"];
+T [label="10. Track fulfilment and\nverified resolution",fillcolor="#E5F5EA"];
+I [label="11. Update incident signal\nand audit trail",fillcolor="#F2EAFE"];
+S -> V -> C -> Q; Q -> H [label="yes / risk or uncertainty"]; Q -> E [label="no / sufficient evidence"]; H -> E [label="when safe to proceed"]; H -> X [label="cannot determine"];
+E -> P -> R -> A -> D -> T -> I; R -> X [label="policy / context unavailable"]; X -> A [label="new evidence / human review"];
+}

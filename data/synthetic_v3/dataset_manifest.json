@@ -1,0 +1,20 @@
+{
+  "generator_version": "3.0.0",
+  "seed": 20261219,
+  "generated_at_utc": "2026-12-19T16:34:10.134952+00:00",
+  "synthetic_only": true,
+  "counts": {
+    "customers": 650,
+    "products": 10,
+    "batches": 80,
+    "routes": 24,
+    "riders": 30,
+    "orders": 10000,
+    "order_items": 10000,
+    "dispatches": 10000,
+    "deliveries": 10000,
+    "cases": 2200,
+    "interactions": 2640,
+    "attachments": 419
+  }
+}

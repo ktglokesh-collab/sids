@@ -1,0 +1,88 @@
+# ResolveIQ architecture source v1.0
+
+## System context
+```mermaid
+flowchart LR
+  C[Customer / existing app, web and phone channels] <--> R[ResolveIQ integration and intelligence layer]
+  A[Support agent] <--> R
+  O[Operations manager] <--> R
+  Q[Quality assurance] <--> R
+  S[Commerce / OMS / Delivery / QA systems of record] --> R
+  P[Approved effective-dated policy registry] --> R
+  R <--> M[Approved model gateway: text / vision / OCR]
+  R --> L[Decision and audit ledger]
+  R --> I[Incident / investigation / CAPA records]
+```
+
+## DFD Level 1A — individual complaint resolution
+```mermaid
+flowchart LR
+  C[Customer channels] --> P1[1. Intake and validate]
+  P1 --> D1[(Case and evidence store)]
+  P1 --> P2[2. Understand complaint]
+  P2 <--> M[Approved model gateway]
+  P2 --> P3[3. Resolve customer, order, delivery and batch context]
+  S[Commerce / delivery / QA source systems] --> P3
+  P3 --> D2[(Verified context snapshot)]
+  P3 --> P4[4. Policy and risk evaluation]
+  D3[(Effective-dated policy registry)] --> P4
+  P4 --> P5[5. Human resolution workflow]
+  A[Support agent] <--> P5
+  P5 --> D4[(Decision and audit ledger)]
+  P5 --> C
+```
+
+## DFD Level 1B — cross-case incident intelligence and CAPA
+```mermaid
+flowchart LR
+  D1[(Unique complaint cases)] --> P6[6. Normalize rates and detect signals]
+  D2[(Eligible exposure and verified entity links)] --> P6
+  P6 --> O[Operations / QA triage and owner assignment]
+  O --> P7[7. Investigation, RCA and CAPA]
+  P7 --> D5[(Incident, action and effectiveness store)]
+  P7 --> D4[(Decision / audit ledger)]
+  P7 -. verified status and effectiveness .-> O
+```
+
+## Role and permission boundary
+```mermaid
+flowchart TB
+  subgraph Customer
+    C1[Own case status and requested evidence only]
+  end
+  subgraph SupportAgent
+    A1[Assigned cases / approved context]
+    A2[Recommend, draft, approve within delegated authority]
+  end
+  subgraph OperationsQA
+    O1[Aggregated metrics and incident queue]
+    O2[QA-only evidence and investigation]
+    O3[CAPA ownership / effectiveness review]
+  end
+  subgraph PlatformAdmin
+    P1[Configure roles, connectors, taxonomies, thresholds]
+    P2[No business decision approval]
+  end
+  C1 --> R[Central RBAC + ABAC authorization]
+  A1 --> R
+  A2 --> R
+  O1 --> R
+  O2 --> R
+  O3 --> R
+  P1 --> R
+  R --> Audit[Every access and consequential action audited]
+```
+
+## Autonomy boundaries
+```mermaid
+flowchart TD
+  L0[L0 Observe: display source facts] --> L1[L1 Assist: classify, extract, draft]
+  L1 --> L2[L2 Recommend: policy-guided action with evidence]
+  L2 --> H[Human decision required for consequential action]
+  L1 --> F[Abstain / manual fallback on uncertainty, missing source or risk]
+  L2 --> F
+  L3[L3 Bounded automation: low-risk reversible mechanics only after configuration]
+  L3 --> Audit[Audit and rollback]
+  X[Prohibited autonomously: refund, denial, QA clearance, recall, root-cause confirmation, personnel blame]
+  H --> Audit
+```

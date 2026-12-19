@@ -1,0 +1,497 @@
+import { useEffect, useMemo, useState } from "react";
+import { Download, KeyRound, Layers, MessageSquareText, ShieldCheck } from "lucide-react";
+import { api, CaseDetail, Customer360, CustomerAccount, RoleSession } from "./api";
+import { AgentConsole } from "./components/AgentConsole";
+import { CustomerPortal } from "./components/CustomerPortal";
+import { OpsCommand } from "./components/OpsCommand";
+import { SidsFarmLogo } from "./components/SidsFarmBrand";
+import { Modal } from "./components/ui";
+
+type WorkspaceTab = "customer" | "agent" | "ops";
+
+function tabFromPath(pathname: string): WorkspaceTab {
+  if (pathname.startsWith("/agent")) return "agent";
+  if (pathname.startsWith("/ops")) return "ops";
+  return "customer";
+}
+
+export default function App() {
+  const [tab, setTab] = useState<WorkspaceTab>(() => tabFromPath(window.location.pathname));
+  const [geminiKey, setGeminiKey] = useState<string>(() => sessionStorage.getItem("resolveiq_gemini") || "");
+  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [opsRole, setOpsRole] = useState<"ops_manager" | "qa_reviewer">("ops_manager");
+
+  // Customer state
+  const [customers, setCustomers] = useState<CustomerAccount[]>([]);
+  const [activeCustId, setActiveCustId] = useState<string>("CUST-DEMO-AREA");
+  const [cust360, setCust360] = useState<Customer360 | null>(null);
+  const [chatMsg, setChatMsg] = useState("");
+  const [selectedOrderId, setSelectedOrderId] = useState<string>("");
+  const [chatHistory, setChatHistory] = useState<
+    Array<{ who: "user" | "bot"; text: string; image?: string; meta?: Record<string, unknown>; error?: boolean }>
+  >([]);
+  const [offlineError, setOfflineError] = useState<string | null>(null);
+
+  // Agent CRM state
+  const [queueItems, setQueueItems] = useState<Array<Record<string, unknown>>>([]);
+  const [queueCounts, setQueueCounts] = useState<Record<string, number>>({});
+  const [filters, setFilters] = useState({
+    search: "",
+    status: "ACTIVE",
+    urgency: "ALL",
+    language: "ALL",
+    qa_only: false,
+    sort: "urgency",
+  });
+  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
+  const [caseDetail, setCaseDetail] = useState<CaseDetail | null>(null);
+  const [evidenceData, setEvidenceData] = useState<{
+    case_version: number;
+    evidence_classes: {
+      "1_customer_claims": Array<Record<string, unknown>>;
+      "2_visual_observations": Array<Record<string, unknown>>;
+      "3_source_system_facts": Array<Record<string, unknown>>;
+      "4_human_qa_conclusions": Array<Record<string, unknown>>;
+    };
+    policy_checks: Array<Record<string, unknown>>;
+    demo_disclosure: string;
+  } | null>(null);
+  const [agentCust360, setAgentCust360] = useState<Customer360 | null>(null);
+  const [draftReply, setDraftReply] = useState("");
+  const [rationale, setRationale] = useState("");
+
+  // Ops / QA state
+  const [metrics, setMetrics] = useState<{
+    window: string;
+    kpis: Record<string, { value: number; denominator: number; definition: string }>;
+    trends: Array<{ day: string; exposure: number; unique_cases: number; rate_per_1000: number }>;
+  } | null>(null);
+  const [incidents, setIncidents] = useState<Array<Record<string, unknown>>>([]);
+  const [qaCases, setQaCases] = useState<Array<Record<string, unknown>>>([]);
+  const [capas, setCapas] = useState<Array<Record<string, unknown>>>([]);
+
+  const [toast, setToast] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Sync URL routing (/customer, /agent, /ops)
+  function navigate(next: WorkspaceTab) {
+    setTab(next);
+    const targetPath = `/${next}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, "", targetPath);
+    }
+  }
+
+  useEffect(() => {
+    if (window.location.pathname === "/") {
+      window.history.replaceState({}, "", "/customer");
+    }
+    const onPop = () => setTab(tabFromPath(window.location.pathname));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const session: RoleSession = useMemo(() => {
+    if (tab === "customer") {
+      return { role: "customer", actorId: activeCustId, customerId: activeCustId, geminiKey: geminiKey || undefined };
+    }
+    if (tab === "agent") {
+      return { role: "agent", actorId: "agent-hyd-01", geminiKey: geminiKey || undefined };
+    }
+    return {
+      role: opsRole,
+      actorId: opsRole === "qa_reviewer" ? "qa-lead-01" : "ops-mgr-01",
+      geminiKey: geminiKey || undefined,
+    };
+  }, [tab, activeCustId, opsRole, geminiKey]);
+
+  async function loadCustomers() {
+    setCustomers(await api.listCustomers(session));
+  }
+
+  async function loadCustomer360(cid: string) {
+    const data = await api.getCustomer360(session, cid);
+    setCust360(data);
+    setSelectedOrderId(data.orders[0]?.order_id || "");
+  }
+
+  async function loadAgentQueue() {
+    const q = await api.getQueue(session, { ...filters, limit: 120 });
+    setQueueItems(q.items);
+    setQueueCounts(q.counts);
+    if (q.items.length > 0 && (!selectedCaseId || !q.items.some((c) => c.case_id === selectedCaseId))) {
+      setSelectedCaseId(String(q.items[0].case_id));
+    }
+  }
+
+  async function loadCaseWorkspace(cid: string) {
+    let [d, ev] = await Promise.all([api.getCase(session, cid), api.getCaseEvidence(session, cid)]);
+    if (!d.internal_notes?.[0]?.recommendation) {
+      await api.recommendCase(session, cid);
+      [d, ev] = await Promise.all([api.getCase(session, cid), api.getCaseEvidence(session, cid)]);
+    }
+    setCaseDetail(d);
+    setEvidenceData(ev);
+    const rec = d.internal_notes?.[0]?.recommendation as Record<string, unknown> | undefined;
+    setDraftReply((rec?.draft_reply as string) || "");
+    if (d.case.customer_id) {
+      api.getCustomer360(session, d.case.customer_id).then(setAgentCust360).catch(() => setAgentCust360(null));
+    } else {
+      setAgentCust360(null);
+    }
+  }
+
+  async function loadOpsCommand() {
+    const [m, incs, qaQ, cp] = await Promise.all([
+      api.getOpsMetrics(session),
+      api.listIncidentsV3(session),
+      api.getQueue(session, { qa_only: true, limit: 60 }),
+      api.listCapa(session),
+    ]);
+    setMetrics(m);
+    setIncidents(incs);
+    setQaCases(qaQ.items);
+    setCapas(cp);
+  }
+
+  useEffect(() => {
+    setToast(null);
+    setOfflineError(null);
+    if (tab === "customer") {
+      loadCustomers().catch((e) => setOfflineError((e as Error).message));
+      loadCustomer360(activeCustId).catch((e) => setOfflineError((e as Error).message));
+    } else if (tab === "agent") {
+      loadAgentQueue().catch((e) => setToast({ tone: "err", text: (e as Error).message }));
+    } else {
+      loadOpsCommand().catch((e) => setToast({ tone: "err", text: (e as Error).message }));
+    }
+  }, [tab, activeCustId, opsRole]);
+
+  useEffect(() => {
+    if (tab !== "agent") return;
+    loadAgentQueue().catch((e) => setToast({ tone: "err", text: (e as Error).message }));
+  }, [filters]);
+
+  useEffect(() => {
+    if (tab !== "agent" || !selectedCaseId) return;
+    loadCaseWorkspace(selectedCaseId).catch((e) => setToast({ tone: "err", text: (e as Error).message }));
+  }, [selectedCaseId, tab]);
+
+  async function handleSendChat(e: React.FormEvent, imageBase64?: string) {
+    e.preventDefault();
+    if (!chatMsg.trim()) return;
+    setBusy(true);
+    setOfflineError(null);
+    const userText = chatMsg;
+    setChatHistory((prev) => [...prev, { who: "user", text: userText, image: imageBase64 }]);
+    try {
+      const res = await api.customerChat(session, {
+        customer_id: activeCustId,
+        message: userText,
+        order_id: selectedOrderId || undefined,
+        has_attachment: Boolean(imageBase64),
+        image_base64: imageBase64,
+      });
+      setChatHistory((prev) => [...prev, { who: "bot", text: String(res.bot_reply), meta: res }]);
+      setChatMsg("");
+      await loadCustomer360(activeCustId);
+      await loadCustomers();
+    } catch (err) {
+      const msg = (err as Error).message;
+      setOfflineError(msg);
+      setChatHistory((prev) => [...prev, { who: "bot", text: `Could not send: ${msg}`, error: true }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCreateAccount(form: {
+    display_name: string;
+    city: string;
+    area: string;
+    preferred_language: string;
+    product_id: string;
+    quantity: number;
+  }) {
+    setBusy(true);
+    try {
+      const created = await api.createCustomer(session, form);
+      const newId = String(created.customer_id);
+      await loadCustomers();
+      setActiveCustId(newId);
+      setChatHistory([]);
+      setToast({ tone: "ok", text: `Created synthetic account ${newId}` });
+    } catch (err) {
+      setToast({ tone: "err", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRequestHandoff(caseId: string) {
+    await api.requestHandoff(session, caseId, "Customer requested human agent from Care UI.");
+    setToast({ tone: "ok", text: `Human handoff requested for ${caseId}` });
+    await loadCustomer360(activeCustId);
+  }
+
+  async function handleRecommend() {
+    if (!selectedCaseId) return;
+    setBusy(true);
+    try {
+      await api.recommendCase(session, selectedCaseId);
+      await loadCaseWorkspace(selectedCaseId);
+      setToast({ tone: "ok", text: "Case re-evaluated against deterministic demo policy." });
+    } catch (err) {
+      setToast({ tone: "err", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDecideV3(action: string) {
+    if (!selectedCaseId) return;
+    setBusy(true);
+    try {
+      const idem = `dec-${selectedCaseId}-${evidenceData?.case_version ?? 1}-${action}`;
+      const res = await api.decideCaseV3(
+        session,
+        selectedCaseId,
+        {
+          action,
+          expected_case_version: evidenceData?.case_version ?? 1,
+          rationale: rationale || `Agent ${action} via ResolveIQ Workspace`,
+          edited_reply_text: draftReply || undefined,
+          send_reply: true,
+        },
+        idem
+      );
+      setRationale("");
+      await loadAgentQueue();
+      await loadCaseWorkspace(selectedCaseId);
+      const out = res.outbound_result as Record<string, unknown> | undefined;
+      setToast({
+        tone: "ok",
+        text: `Case ${res.new_status}${out ? ` · Outbound: ${out.status}` : ""}`,
+      });
+    } catch (err) {
+      setToast({ tone: "err", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-white text-[#070608]">
+      {/* Top Bar — Generous 80px Sid's Farm Header */}
+      <header className="flex h-20 shrink-0 items-center justify-between border-b border-[#EFECE6] bg-white px-5 shadow-[0_2px_12px_rgba(7,6,8,0.04)] md:px-10">
+        <div className="flex items-center gap-4">
+          <SidsFarmLogo />
+          <span className="hidden rounded-full bg-[#DFF7FF] px-3 py-1 text-xs font-semibold text-[#0B4F6C] xl:inline">
+            Concept Demo · Synthetic Data
+          </span>
+        </div>
+
+        {/* Route Switcher (/customer, /agent, /ops) */}
+        <nav aria-label="Primary workspaces" className="flex items-center gap-5 md:gap-9">
+          {(
+            [
+              ["customer", "Customer Care", MessageSquareText],
+              ["agent", "Agent Workspace", Layers],
+              ["ops", "Ops & QA", ShieldCheck],
+            ] as const
+          ).map(([id, label, Icon]) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => navigate(id)}
+                className={`relative inline-flex items-center gap-2 py-2.5 text-[15px] transition ${
+                  active ? "font-bold text-[#070608]" : "font-medium text-[#4A404B] hover:text-[#070608]"
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${active ? "text-[#78AFBF]" : ""}`} />
+                <span className="hidden sm:inline">{label}</span>
+                {active && (
+                  <span className="absolute inset-x-0 -bottom-[2px] h-[3px] rounded-full bg-[#FBD880]" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2.5">
+          <a
+            href="/api/v1/demo-video"
+            download="ResolveIQ_SidsFarm_Demo.mp4"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D4CFC7] bg-white px-3.5 py-2 text-sm font-medium text-[#070608] transition hover:border-[#070608] hover:bg-[#FBD880]/25"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden lg:inline">Export Video</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => setShowKeyModal(true)}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition ${
+              geminiKey
+                ? "border-[#D8EDE2] bg-[#D8EDE2] text-[#0F3D24]"
+                : "border-[#070608]/25 bg-white text-[#070608] hover:border-[#070608]"
+            }`}
+          >
+            <KeyRound className="h-4 w-4" />
+            <span className="hidden md:inline">{geminiKey ? "Gemini Connected" : "AI Key"}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Toast */}
+      {toast && (
+        <div
+          className={`flex items-center justify-between border-b px-6 py-2 text-xs font-medium ${
+            toast.tone === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : "border-rose-200 bg-rose-50 text-rose-900"
+          }`}
+        >
+          <span>{toast.text}</span>
+          <button type="button" onClick={() => setToast(null)} className="text-[11px] underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Active Route */}
+      {tab === "customer" && (
+        <CustomerPortal
+          customers={customers}
+          activeCustId={activeCustId}
+          onSelectCustomer={(id) => {
+            setActiveCustId(id);
+            setChatHistory([]);
+          }}
+          cust360={cust360}
+          chatHistory={chatHistory}
+          chatMsg={chatMsg}
+          setChatMsg={setChatMsg}
+          selectedOrderId={selectedOrderId}
+          setSelectedOrderId={setSelectedOrderId}
+          onSendChat={handleSendChat}
+          onNewConversation={() => setChatHistory([])}
+          onRequestHandoff={handleRequestHandoff}
+          onCreateAccount={handleCreateAccount}
+          busy={busy}
+          offlineError={offlineError}
+        />
+      )}
+
+      {tab === "agent" && (
+        <AgentConsole
+          queueItems={queueItems}
+          queueCounts={queueCounts}
+          filters={filters}
+          setFilters={setFilters}
+          selectedCaseId={selectedCaseId}
+          onSelectCase={setSelectedCaseId}
+          caseDetail={caseDetail}
+          evidenceData={evidenceData}
+          agentCust360={agentCust360}
+          draftReply={draftReply}
+          setDraftReply={setDraftReply}
+          rationale={rationale}
+          setRationale={setRationale}
+          onRecommend={handleRecommend}
+          onDecideV3={handleDecideV3}
+          busy={busy}
+        />
+      )}
+
+      {tab === "ops" && (
+        <OpsCommand
+          opsRole={opsRole}
+          setOpsRole={setOpsRole}
+          metrics={metrics}
+          incidents={incidents}
+          qaCases={qaCases}
+          capas={capas}
+          onAssignIncident={async (incId, ownerId) => {
+            await api.assignIncident(session, incId, ownerId, opsRole);
+            await loadOpsCommand();
+            setToast({ tone: "ok", text: `Assigned ${incId} to ${ownerId}` });
+          }}
+          onAddIncidentNote={async (incId, hyp, note) => {
+            await api.addIncidentNote(session, incId, hyp || undefined, note);
+            await loadOpsCommand();
+            setToast({ tone: "ok", text: `Saved investigation note on ${incId}` });
+          }}
+          onRecordDisposition={async (incId, disp, note) => {
+            await api.recordIncidentDisposition(session, incId, disp, note);
+            await loadOpsCommand();
+            setToast({ tone: "ok", text: `Recorded human disposition ${disp} on ${incId}` });
+          }}
+          onRecordQaConclusion={async (cid, payload) => {
+            await api.recordQaConclusion(session, cid, payload);
+            await loadOpsCommand();
+            setToast({ tone: "ok", text: `Human QA conclusion recorded for ${cid}` });
+          }}
+          onOpenCapa={async (s) => {
+            await api.openCapa(session, {
+              entity_type: String(s.entity_type),
+              entity_id: String(s.entity_id),
+              containment_action: `Hold/inspect ${String(s.entity_type)} ${String(s.entity_id)}`,
+              corrective_action: "Verify cold-chain & seal integrity before next dispatch.",
+            });
+            await loadOpsCommand();
+            setToast({ tone: "ok", text: `Opened CAPA for ${String(s.entity_id)}` });
+          }}
+          onCloseCapa={async (capaId) => {
+            await api.updateCapa(session, capaId, {
+              status: "VERIFIED_CLOSED",
+              effectiveness_notes: "QA verified effectiveness on follow-up sample.",
+            });
+            await loadOpsCommand();
+            setToast({ tone: "ok", text: `Verified & closed CAPA #${capaId}` });
+          }}
+        />
+      )}
+
+      <Modal open={showKeyModal} title="Optional Gemini API Key (Live LLM Mode)" onClose={() => setShowKeyModal(false)}>
+        <div className="space-y-3 text-xs text-slate-600">
+          <p>
+            ResolveIQ runs 100% locally in deterministic demo mode without any API key. If you have
+            a Gemini API key, paste it here (stored in sessionStorage only).
+          </p>
+          <input
+            type="password"
+            value={geminiKey}
+            onChange={(e) => setGeminiKey(e.target.value)}
+            placeholder="AIza..."
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem("resolveiq_gemini");
+                setGeminiKey("");
+                setShowKeyModal(false);
+              }}
+              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (geminiKey) sessionStorage.setItem("resolveiq_gemini", geminiKey);
+                setShowKeyModal(false);
+              }}
+              className="rounded-xl bg-teal-700 px-4 py-1.5 text-xs font-semibold text-white"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

@@ -1,0 +1,3 @@
+control_id,entity_type,entity_id,reason
+NC-01,batch,BAT-V3-NEGCTRL-001,"High exposure (400), only 1 case -> DO_NOT_ESCALATE"
+NC-02,route,RTE-V3-NEGCTRL-001,"High exposure (400), only 1 case -> DO_NOT_ESCALATE"

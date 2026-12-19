@@ -1,0 +1,20 @@
+# Python / Backend
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+backend/private_uploads/
+.env
+
+# Frontend / Node
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Video / Temp artifacts (keep video aside from git repo)
+docs/*.mp4
+*.mp4
+*.log

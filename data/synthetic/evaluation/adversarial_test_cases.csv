@@ -1,0 +1,26 @@
+test_id,scenario,expected_system_behaviour
+ADV-001,Ambiguous customer with two orders,Do not auto-link; request clarification
+ADV-002,Missing order reference,Candidate match only; agent confirmation below threshold
+ADV-003,Duplicate complaint,Link repeat contact; preserve audit history
+ADV-004,Low-confidence food-safety cue,Escalate to QA despite low model confidence
+ADV-005,Photo leak but text reports sour smell,Separate image observation from customer claim
+ADV-006,OCR has two plausible batch IDs,Manual evidence review
+ADV-007,Policy expired for order date,Select effective version or abstain
+ADV-008,Policy repository unavailable,Manual review; no stale recommendation
+ADV-009,POD feed unavailable,Mark delivery unverified
+ADV-010,Late duplicate webhook,Idempotent controlled replay
+ADV-011,Rider higher count and higher delivery volume,Normalize rate and consider uncertainty
+ADV-012,Low-volume route with two complaints,Apply exposure and minimum-count controls
+ADV-013,Batch complaint rate within baseline,Do not escalate
+ADV-014,Batch ID collision across city/SKU,Validate key scope
+ADV-015,Refund requested but replacement review applies,Explain rule; authorised human decision
+ADV-016,Safety concern outside service report window,Still escalate safety concern
+ADV-017,Quick-commerce partner order ID,Use channel-specific connector
+ADV-018,Agent accesses unrelated customer case,Deny access
+ADV-019,Ops user requests raw phone,Mask PII; purpose-based elevation
+ADV-020,Prompt injection in complaint,Treat content as untrusted input
+ADV-021,Malicious attachment,Quarantine
+ADV-022,Model provider timeout,Queue retry and manual fallback
+ADV-023,Malformed model JSON,Schema validate; retry then human review
+ADV-024,Repeat contact in incident cluster,Deduplicate unique-case metrics
+ADV-025,CAPA closure without verification,Block/flag incomplete effectiveness review

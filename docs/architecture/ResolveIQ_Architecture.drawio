@@ -1,0 +1,391 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-12-18T23:03:00.000Z" agent="OpenAI" version="24.7.17" type="device">
+  <diagram id="ctx" name="01 System context">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="RESOLVEIQ | SYSTEM CONTEXT" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#14283F;" vertex="1" parent="1">
+          <mxGeometry x="500" y="25" width="600" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="cust" value="CUSTOMER / USER&#10;Existing app / web / support channel&#10;Submit issue · attach evidence · view own status" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="130" width="250" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="agent" value="SUPPORT AGENT WORKSPACE&#10;Queue · case investigation · recommendation&#10;Approve/edit/escalate · customer response" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="340" width="250" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="ops" value="OPERATIONS / QA CONTROL TOWER&#10;Incident signals · normalized rates · investigation&#10;QA disposition · owner · CAPA effectiveness" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="585" width="250" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary" value="RESOLVEIQ&#10;Customer resolution + operational intelligence layer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4F4E8;strokeColor=#2F855A;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#173B2B;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="420" y="305" width="330" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="systems" value="EXISTING SYSTEMS OF RECORD&#10;Commerce / OMS · Delivery / POD · QA / QMS&#10;Customer case / helpdesk · approved policy master" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="900" y="120" width="330" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="ai" value="APPROVED MODEL GATEWAY&#10;Text / multilingual · vision / OCR (when enabled)&#10;Minimised, untrusted input; no policy authority" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2ECFA;strokeColor=#8465AA;fontColor=#382450;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="900" y="350" width="330" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="policyrepo" value="POLICY REGISTRY&#10;Owner-approved, effective-dated rule packages" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3DD;strokeColor=#BD862E;fontColor=#5A3A08;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="900" y="585" width="330" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="SYSTEM BOUNDARY&#10;ResolveIQ does not replace customer intake or systems of record.&#10;No autonomous refund, denial, QA clearance or recall." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE8E6;strokeColor=#C15D56;fontColor=#6E241F;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="315" width="260" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="complaint · evidence · status query" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="cust" target="boundary">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="customer-safe status / update" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="boundary" target="cust">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="review · approve · correct" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="agent" target="boundary">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="case context · recommendation · draft" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="boundary" target="agent">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="investigate · disposition · actions" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="ops" target="boundary">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="alerts · evidence · metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="boundary" target="ops">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="authoritative records / source IDs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="systems" target="boundary">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="approved case updates only" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="boundary" target="systems">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="minimised inference request" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="boundary" target="ai">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="structured interpretation / evidence observations" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="ai" target="boundary">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="effective-dated approved rules" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="policyrepo" target="boundary">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="arch" name="02 Logical architecture">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t2" value="RESOLVEIQ | LOGICAL COMPONENT ARCHITECTURE" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#14283F;" vertex="1" parent="1">
+          <mxGeometry x="420" y="20" width="760" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="channels" value="CHANNEL ADAPTERS&#10;Web issue form · App deep link · Helpdesk API&#10;Phone/manual entry · CSV pilot import" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="120" width="270" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway" value="API GATEWAY + IDENTITY&#10;OIDC/session · RBAC/ABAC · rate limit&#10;Idempotency · input validation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2ECFA;strokeColor=#8465AA;fontColor=#382450;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="360" y="120" width="280" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="intake" value="CASE INTAKE SERVICE&#10;Create/update interaction · dedupe&#10;Attachment safety · PII minimisation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="710" y="120" width="280" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="queue" value="EVENT / JOB QUEUE&#10;Async processing · retries · DLQ&#10;Replay · idempotency keys" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3DD;strokeColor=#BD862E;fontColor=#5A3A08;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="120" width="270" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="understand" value="COMPLAINT UNDERSTANDING&#10;Language/script · category/urgency&#10;Claim vs visual observation · confidence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="320" width="270" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="context" value="CONTEXT RESOLUTION&#10;Customer/order/order-line · delivery/POD&#10;Batch/route/rider · provenance/freshness" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="360" y="320" width="280" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="decision" value="POLICY + RISK DECISION ENGINE&#10;Effective date · deterministic rule trace&#10;Authority check · abstain/escalate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3DD;strokeColor=#BD862E;fontColor=#5A3A08;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="710" y="320" width="280" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="orchestrate" value="HUMAN RESOLUTION ORCHESTRATOR&#10;Agent accept/edit/reject/escalate&#10;Approved customer update · outcome capture" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="320" width="270" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="incident" value="INCIDENT INTELLIGENCE&#10;Exposure-normalised rates · baselines&#10;Batch/route/rider signals · negative controls" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="575" width="270" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="investigation" value="INVESTIGATION / CAPA WORKFLOW&#10;Owner · containment · RCA hypotheses&#10;Action · due date · effectiveness check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="360" y="575" width="280" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="stores" value="PERSISTENT DATA STORES&#10;PostgreSQL: cases, snapshots, rules, audit&#10;Object storage: private attachments" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F5F2EA;strokeColor=#887D65;fontColor=#3D3529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="710" y="575" width="280" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="obs" value="OBSERVABILITY + GOVERNANCE&#10;Metrics · traces · connector health · audit&#10;Model/policy registry · retention controls" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2ECFA;strokeColor=#8465AA;fontColor=#382450;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="575" width="270" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" value="signed / validated event" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="channels" target="gateway">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="authorised case command" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="gateway" target="intake">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="validated event" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="intake" target="queue">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" value="async inference task" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="queue" target="understand">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" value="classification + evidence refs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="understand" target="context">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a6" value="verified snapshot + uncertainty" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="context" target="decision">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a7" value="recommendation + policy trace" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="decision" target="orchestrate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a8" value="approved customer-safe update" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="orchestrate" target="channels">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a9" value="entity-linked cases + exposure" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="context" target="incident">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a10" value="prioritised alert + evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="incident" target="investigation">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a11" value="action state + disposition" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="investigation" target="stores">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a12" value="source snapshots / links" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="stores" target="context">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a13" value="effective policy registry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="stores" target="decision">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a14" value="access / policy controls" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="obs" target="gateway">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a15" value="monitoring / replay controls" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="obs" target="queue">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="dfd" name="03 DFD Level 1">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t3" value="DFD LEVEL 1 | PROCESSES, DATA STORES &amp; EXTERNAL ENTITIES" style="text;html=1;align=center;verticalAlign=middle;fontSize=23;fontStyle=1;fontColor=#14283F;" vertex="1" parent="1">
+          <mxGeometry x="330" y="20" width="940" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="eCustomer" value="E1 CUSTOMER CHANNELS&#10;App / website / support" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="120" width="205" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="eAgent" value="E2 SUPPORT AGENT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="320" width="205" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="eOps" value="E3 OPERATIONS / QA" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="565" width="205" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="eSrc" value="E4 SYSTEMS OF RECORD&#10;Commerce / delivery / QA" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="120" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="eModel" value="E5 APPROVED MODEL GATEWAY" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2ECFA;strokeColor=#8465AA;fontColor=#382450;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="340" width="230" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="P1 INTAKE &amp; VALIDATE&#10;Idempotency · malware scan · dedupe" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="245" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="P2 UNDERSTAND COMPLAINT&#10;Language · class · urgency · evidence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="620" y="120" width="255" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="P3 RESOLVE CONTEXT&#10;Order · delivery · batch · route · rider" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="950" y="120" width="255" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="p4" value="P4 POLICY + RISK EVALUATION&#10;Effective policy · deterministic rules" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3DD;strokeColor=#BD862E;fontColor=#5A3A08;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="950" y="345" width="255" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="p5" value="P5 HUMAN RESOLUTION&#10;Agent approval · response · outcome" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="620" y="345" width="255" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="p6" value="P6 CROSS-CASE SIGNAL DETECTION&#10;Normalized rates · baseline · alerts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="300" y="565" width="245" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="p7" value="P7 INVESTIGATION / CAPA&#10;RCA · owner · corrective action" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="620" y="565" width="255" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="d1" value="D1 CASE + EVIDENCE STORE" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F5F2EA;strokeColor=#887D65;fontColor=#3D3529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="300" y="265" width="245" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="D2 CONTEXT SNAPSHOT STORE" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F5F2EA;strokeColor=#887D65;fontColor=#3D3529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="950" y="245" width="255" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" value="D3 POLICY VERSION REGISTRY" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F5F2EA;strokeColor=#887D65;fontColor=#3D3529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="950" y="485" width="255" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="d4" value="D4 DECISION / AUDIT LEDGER" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F5F2EA;strokeColor=#887D65;fontColor=#3D3529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="620" y="465" width="255" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="d5" value="D5 INCIDENT / ACTION STORE" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F5F2EA;strokeColor=#887D65;fontColor=#3D3529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="300" y="705" width="245" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" value="complaint + media" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="eCustomer" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" value="validated case" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p1" target="d1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" value="original text + attachment refs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="d1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f4" value="minimised untrusted input" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p2" target="eModel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f5" value="structured extraction / class" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="eModel" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f6" value="class + evidence references" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7" value="authoritative business records" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="eSrc" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f8" value="verified snapshot + provenance" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p3" target="d2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f9" value="resolved context + freshness" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="d2" target="p4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f10" value="effective-dated rules" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="d3" target="p4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f11" value="recommendation + rationale" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p4" target="p5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f12" value="review / approve / override" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="eAgent" target="p5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f13" value="decision + actor + timestamp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p5" target="d4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f14" value="approved status / response" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p5" target="eCustomer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f15" value="case/entity relationships" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="d1" target="p6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f16" value="batch / route / rider exposures" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="d2" target="p6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f17" value="signal + rate + confidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p6" target="d5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f18" value="prioritised alert" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="d5" target="eOps">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f19" value="investigation / disposition" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="eOps" target="p7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f20" value="RCA / CAPA / effectiveness" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="p7" target="d5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="roles" name="04 Roles and permissions">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t4" value="ROLE-BASED EXPERIENCES | LEAST PRIVILEGE" style="text;html=1;align=center;verticalAlign=middle;fontSize=23;fontStyle=1;fontColor=#14283F;" vertex="1" parent="1">
+          <mxGeometry x="470" y="20" width="660" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="uiCustomer" value="CUSTOMER / USER EXPERIENCE&#10;Own cases only&#10;• Submit / add requested evidence&#10;• View safe status / approved outcome&#10;• No internal notes, scores, other customers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="50" y="140" width="340" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="uiAgent" value="SUPPORT AGENT WORKSPACE&#10;Assigned / team scope&#10;• View relevant order &amp; delivery context&#10;• See policy trace and recommendation&#10;• Accept / edit / reject / escalate&#10;• No direct refund execution in MVP" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="470" y="140" width="340" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="uiOps" value="OPERATIONS / QA CONTROL TOWER&#10;Manager: aggregate signals / assign cases&#10;QA: relevant case/batch evidence / disposition&#10;• Investigation / CAPA / effectiveness&#10;• PII masked unless purpose-authorised" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="890" y="140" width="340" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="auth" value="CENTRAL AUTHORIZATION LAYER&#10;RBAC + ABAC + case assignment + city/team scope&#10;Purpose-based PII access · MFA for privileged actions&#10;Every view / decision / export audited" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2ECFA;strokeColor=#8465AA;fontColor=#382450;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="470" y="405" width="340" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="PLATFORM ADMIN (SEPARATE PRIVILEGED ROLE)&#10;Manage connectors, rules, taxonomy, roles&#10;No routine access to customer case content&#10;Break-glass access requires reason + audit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE8E6;strokeColor=#C15D56;fontColor=#6E241F;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="890" y="430" width="340" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="matrix" value="ACCESS RULES&#10;Customer: self-only · Agent: assigned/team · Ops: aggregate then approved drill-down&#10;QA: assigned quality cases · Admin: platform configuration, not business decisioning" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#64748B;fontColor=#1E293B;fontSize=14;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="620" width="1180" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" value="self identity / own case" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="uiCustomer" target="auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" value="user role + team assignment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="uiAgent" target="auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" value="ops/QA role + purpose" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="uiOps" target="auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r4" value="privileged admin authorization" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="auth" target="admin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r5" value="minimum customer-safe projection" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="auth" target="uiCustomer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r6" value="case-scoped projection" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="auth" target="uiAgent">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r7" value="aggregate / authorised evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="auth" target="uiOps">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="autonomy" name="05 Autonomy and workflow">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t5" value="AUTONOMY MODEL | RISK-BASED CONTROL" style="text;html=1;align=center;verticalAlign=middle;fontSize=23;fontStyle=1;fontColor=#14283F;" vertex="1" parent="1">
+          <mxGeometry x="470" y="20" width="660" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="l0" value="L0 — OBSERVE&#10;Capture, display source facts, show data freshness&#10;No inference or mutation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#4B6B91;fontColor=#162B45;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="80" y="140" width="310" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="l1" value="L1 — ASSIST&#10;Suggest language/category, extract visible evidence&#10;Draft summaries and customer replies&#10;Human reviews all outputs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F2FF;strokeColor=#3B6A94;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="450" y="140" width="310" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value="L2 — RECOMMEND (MVP CEILING)&#10;Policy-guided remedy recommendation, urgency&#10;Incident candidate and rationale&#10;Human approval required" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3DD;strokeColor=#BD862E;fontColor=#5A3A08;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="820" y="140" width="310" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="L3 — BOUNDED AUTOMATION (POST-PILOT ONLY)&#10;Auto-tag, assign queue, neutral acknowledgement, reminder&#10;Only reversible mechanics under approved rules" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5ED;strokeColor=#39835B;fontColor=#153B2A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="450" y="340" width="310" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="prohibited" value="NEVER AUTONOMOUS&#10;Refund / credit execution · claim denial&#10;Food-safety clearance · product recall&#10;Employee or supplier blame / discipline" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE8E6;strokeColor=#C15D56;fontColor=#6E241F;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="820" y="340" width="310" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="fallback" value="FAIL-SAFE / HUMAN FALLBACK&#10;Identity or batch ambiguous → abstain&#10;Policy/source unavailable → manual review&#10;Critical cue or low-confidence risk → QA review&#10;No false “verified” status" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE8E6;strokeColor=#C15D56;fontColor=#6E241F;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="80" y="570" width="310" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="audit" value="AUDIT &amp; FEEDBACK&#10;Model + prompt version · policy version · sources&#10;Agent changes · approver · action status · effectiveness" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2ECFA;strokeColor=#8465AA;fontColor=#382450;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="820" y="570" width="310" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="u1" value="available evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="l0" target="l1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u2" value="structured candidate + provenance" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="l1" target="l2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u3" value="only whitelisted low-risk mechanics" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="l2" target="l3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u4" value="hard policy boundary" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="l2" target="prohibited">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u5" value="uncertainty / safety cue" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="l1" target="fallback">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u6" value="policy / context missing" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="l2" target="fallback">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u7" value="all automation logged" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="l3" target="audit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u8" value="blocked action logged" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;fontSize=12;" edge="1" parent="1" source="prohibited" target="audit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

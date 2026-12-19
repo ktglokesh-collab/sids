@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "errors": [],
+  "counts": {
+    "unique_cases": 2200,
+    "interactions": 2640,
+    "repeat_contacts": 440,
+    "orders": 10000,
+    "order_items": 10000,
+    "deliveries": 10000,
+    "exposure_rows": 402
+  },
+  "leakage_checks": {
+    "case_split_consistency": true,
+    "customer_split_isolation": true
+  }
+}

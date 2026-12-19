@@ -1,0 +1,5 @@
+entity_type,entity_id,expected_detection,planted_cases
+batch,BAT-V3-PLANTED-001,INVESTIGATE,18
+route,RTE-V3-PLANTED-001,INVESTIGATE,16
+batch,BAT-V3-NEGCTRL-001,DO_NOT_ESCALATE,1
+route,RTE-V3-NEGCTRL-001,DO_NOT_ESCALATE,1

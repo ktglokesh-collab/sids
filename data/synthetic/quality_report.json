@@ -1,0 +1,102 @@
+{
+  "dataset": "ResolveIQ synthetic PS2 benchmark",
+  "version": "1.0.0",
+  "generated": "2026-12-19",
+  "ticket_interactions": 400,
+  "unique_cases": 360,
+  "repeat_contacts": 40,
+  "unique_customers": 213,
+  "unique_orders": 360,
+  "attachments_manifest_rows": 181,
+  "tickets_with_attachments": 181,
+  "missing_customer_order_refs": 13,
+  "category_distribution": {
+    "PRODUCT_QUALITY": 72,
+    "SHORT_DELIVERY": 64,
+    "MISSED_DELIVERY": 52,
+    "PACKAGING_DAMAGE": 52,
+    "DELAYED_DELIVERY": 44,
+    "WRONG_PRODUCT": 36,
+    "BILLING_PAYMENT": 24,
+    "OTHER": 20,
+    "FOOD_SAFETY_CONCERN": 20,
+    "SUBSCRIPTION_ORDER": 16
+  },
+  "language_distribution": {
+    "en": 117,
+    "te-Latn": 86,
+    "te": 74,
+    "hi-Latn": 49,
+    "hi": 48,
+    "te-en": 26
+  },
+  "city_distribution": {
+    "Hyderabad": 251,
+    "Bengaluru": 70,
+    "Pune": 53,
+    "Vijayawada": 26
+  },
+  "channel_distribution": {
+    "sid_app": 254,
+    "sid_website": 78,
+    "quick_commerce": 47,
+    "phone_support": 21
+  },
+  "integrity": {
+    "all_ticket_customers_exist": true,
+    "all_nonblank_orders_exist": true,
+    "all_primary_order_ids_exist": true
+  },
+  "limitations": [
+    "All records synthetic; no real Sid’s Farm personal data.",
+    "No image pixels included; attachment manifest only.",
+    "Demo policy is not Sid’s Farm policy.",
+    "Incident correlations are not causal findings.",
+    "400 records are for pipeline/demo testing, not model fine-tuning or production calibration."
+  ],
+  "split_distribution": {
+    "train": 262,
+    "test": 105,
+    "validation": 33
+  },
+  "all_repeat_contacts_share_case_split": true,
+  "inference_input_rows": 400,
+  "inference_input_excludes": [
+    "complaint_category_input",
+    "language_code",
+    "product_id",
+    "batch_id",
+    "delivery_id",
+    "route_id",
+    "rider_id",
+    "delivery_status_source"
+  ],
+  "context_lookup_fixture_rows": 400,
+  "data_card": "DATA_CARD.md",
+  "classifier_payload_rows": 400,
+  "classifier_payload_fields": [
+    "ticket_id",
+    "complaint_text",
+    "has_attachment"
+  ],
+  "classifier_payload_excludes": [
+    "customer_id",
+    "order_id",
+    "invoice_ref",
+    "delivery_id",
+    "batch_id",
+    "route_id",
+    "rider_id",
+    "gold_labels",
+    "expected_action"
+  ],
+  "evaluation_only_files": [
+    "evaluation/ticket_ground_truth.csv",
+    "evaluation/incident_ground_truth.csv",
+    "evaluation/entity_exposure_metrics.csv",
+    "evaluation/demo_resolution_outcomes.csv",
+    "evaluation/adversarial_test_cases.csv"
+  ],
+  "classifier_payload_file": "classifier_payload.csv",
+  "ingestion_file": "inference_input.csv"
+}

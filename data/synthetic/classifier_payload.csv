@@ -1,0 +1,401 @@
+﻿ticket_id,complaint_text,has_attachment
+TKT-00002,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00278,Please help me with my account issue.,False
+TKT-00293,"Packet leak ho raha hai, milk gir gaya.",False
+TKT-00363,"दूध की गंध सामान्य नहीं है, कृपया जांच करें। Follow-up: please share an update.",True
+TKT-00207,The milk tastes unusual today.,True
+TKT-00061,Expected time kanna late ga vachindi.,False
+TKT-00250,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00133,The pouch is leaking and some milk has spilled.,False
+TKT-00258,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",True
+TKT-00356,Please help me with my account issue.,False
+TKT-00071,చెల్లింపు రెండుసార్లు తీసుకున్నట్లు కనిపిస్తోంది。,False
+TKT-00057,I received a different product from what I ordered.,False
+TKT-00173,"Delivery late ayyindi, please check route.",False
+TKT-00037,Ivala morning delivery raledu.,True
+TKT-00020,Repu subscription pause cheyyali.,False
+TKT-00247,"Morning milk delivery raledu, status check cheyyandi.",False
+TKT-00323,Please pause my subscription for tomorrow.,False
+TKT-00139,"Three packets order chesa, two matrame vachayi.",False
+TKT-00240,I ordered three packets but received only two.,False
+TKT-00001,Mujhe account ke baare mein help chahiye.,False
+TKT-00325,"Packet leak avutondi, konchem milk spill ayyindi.",True
+TKT-00181,"Doodh ka smell khatta lag raha hai, please check.",True
+TKT-00290,Ivala morning delivery raledu.,False
+TKT-00076,The pouch is leaking and some milk has spilled.,True
+TKT-00281,I ordered three packets but received only two.,False
+TKT-00388,డెలివరీ ఆలస్యంగా వచ్చింది. Follow-up: please share an update.,False
+TKT-00141,The delivery arrived later than the expected window.,False
+TKT-00174,"Delivery late ayyindi, please check route.",False
+TKT-00331,The pouch is leaking and some milk has spilled.,False
+TKT-00075,I received a different product from what I ordered.,True
+TKT-00343,I ordered three packets but received only two.,False
+TKT-00374,ప్యాకెట్ లీక్ అవుతోంది. Follow-up: please share an update.,True
+TKT-00204,"Teen packet order kiye the, do hi mile.",True
+TKT-00158,आज सुबह डिलीवरी नहीं आई।,True
+TKT-00007,"Account issue undi, help cheyyandi.",False
+TKT-00381,"Three packets order chesa, two matrame vachayi. Follow-up: please share an update.",False
+TKT-00199,"Anna milk sour ga undi, please check.",True
+TKT-00013,Repu subscription pause cheyyali.,True
+TKT-00129,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00285,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00039,దయచేసి నాకు సహాయం చేయండి。,False
+TKT-00276,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00090,Packet open chesaka smell different ga undi.,True
+TKT-00023,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",True
+TKT-00046,Ivala morning delivery raledu.,False
+TKT-00143,"Doodh ka smell khatta lag raha hai, please check.",True
+TKT-00316,ऑर्डर किया हुआ उत्पाद नहीं मिला।,True
+TKT-00208,Kal ka subscription pause karna hai.,True
+TKT-00068,The delivery arrived later than the expected window.,True
+TKT-00053,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00238,"Doodh ka smell khatta lag raha hai, please check.",False
+TKT-00047,Packet open chesaka smell different ga undi.,True
+TKT-00102,I received a different product from what I ordered.,False
+TKT-00221,"Three packets order chesa, two matrame vachayi.",False
+TKT-00137,Payment do baar deduct hua lagta hai.,False
+TKT-00169,డెలివరీ ఆలస్యంగా వచ్చింది.,True
+TKT-00304,Ivala morning delivery raledu.,False
+TKT-00186,The pouch is leaking and some milk has spilled.,True
+TKT-00244,చెల్లింపు రెండుసార్లు తీసుకున్నట్లు కనిపిస్తోంది。,True
+TKT-00134,I received a different product from what I ordered.,True
+TKT-00292,"Delivery late ayyindi, please check route.",False
+TKT-00295,"Cow milk mangaaya tha, buffalo milk mila.",False
+TKT-00080,"Packet leak ho raha hai, milk gir gaya.",True
+TKT-00004,"Cow milk order chesa, buffalo milk vachindi.",True
+TKT-00259,"Doodh ka smell khatta lag raha hai, please check.",True
+TKT-00079,"Three packets order chesa, two matrame vachayi.",True
+TKT-00030,"Cow milk order chesa, buffalo milk vachindi.",True
+TKT-00383,Ivala morning delivery raledu. Follow-up: please share an update.,False
+TKT-00099,Milk smells sour after opening. Please check this batch.,True
+TKT-00337,आज सुबह डिलीवरी नहीं आई।,False
+TKT-00201,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00140,Please pause my subscription for tomorrow.,False
+TKT-00016,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00249,The pouch is leaking and some milk has spilled.,True
+TKT-00010,The pouch is leaking and some milk has spilled.,True
+TKT-00111,Ivala morning delivery raledu.,False
+TKT-00287,कृपया मेरी सहायता करें。,False
+TKT-00346,राशि दो बार कट गई है।,False
+TKT-00377,"Order lo 3 unnayi, 2 matrame deliver ayyayi. Follow-up: please share an update.",False
+TKT-00125,I appear to have been charged twice for this order.,True
+TKT-00103,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00018,"Packet leak ho raha hai, milk gir gaya.",True
+TKT-00307,Ivala morning delivery raledu.,False
+TKT-00260,Payment two times deduct ayyindi anukunta.,False
+TKT-00089,"Teen packet order kiye the, do hi mile.",False
+TKT-00372,The pouch is leaking and some milk has spilled. Follow-up: please share an update.,True
+TKT-00268,ప్యాకెట్ లీక్ అవుతోంది.,True
+TKT-00317,Payment two times deduct ayyindi anukunta.,False
+TKT-00052,"उत्पाद में संदूषण की आशंका है, कृपया तुरंत जांच करें।",True
+TKT-00235,"Three packets order chesa, two matrame vachayi.",False
+TKT-00113,"Doodh ka smell khatta lag raha hai, please check.",True
+TKT-00049,"Milk sour ga undi, please check cheyyandi.",True
+TKT-00217,The milk tastes unusual today.,True
+TKT-00045,I ordered three packets but received only two.,False
+TKT-00214,"Three packets order chesa, two matrame vachayi.",True
+TKT-00059,"Doodh ka smell khatta lag raha hai, please check.",False
+TKT-00070,"Teen packet order kiye the, do hi mile.",False
+TKT-00291,ऑर्डर में एक सामान कम मिला है。,False
+TKT-00211,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",False
+TKT-00336,The pouch is leaking and some milk has spilled.,True
+TKT-00272,I appear to have been charged twice for this order.,True
+TKT-00257,पैकेट से दूध लीक हो रहा है।,True
+TKT-00196,Packet open chesaka smell different ga undi.,True
+TKT-00048,దయచేసి నాకు సహాయం చేయండి。,False
+TKT-00389,డెలివరీ ఆలస్యంగా వచ్చింది. Follow-up: please share an update.,False
+TKT-00067,Milk smells sour after opening. Please check this batch.,True
+TKT-00011,पैकेट से दूध लीक हो रहा है।,True
+TKT-00131,ऑर्डर किया हुआ उत्पाद नहीं मिला।,True
+TKT-00330,"Product mein contamination ka doubt hai, please urgently check.",True
+TKT-00109,"Three packets order chesa, two matrame vachayi.",False
+TKT-00041,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00366,"दूध की गंध सामान्य नहीं है, कृपया जांच करें। Follow-up: please share an update.",True
+TKT-00261,Packet open chesaka smell different ga undi.,True
+TKT-00220,"Milk sour ga undi, please check cheyyandi.",True
+TKT-00123,Possible contamination concern; please have QA review this immediately.,False
+TKT-00082,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",False
+TKT-00222,The delivery arrived later than the expected window.,False
+TKT-00126,"Milk lo foreign particle undemo ani doubt, immediate ga check cheyyandi.",True
+TKT-00243,My scheduled milk delivery did not arrive today.,False
+TKT-00012,पैकेट से दूध लीक हो रहा है।,True
+TKT-00376,ऑर्डर में एक सामान कम मिला है。 Follow-up: please share an update.,False
+TKT-00279,"Packet leak avutondi, konchem milk spill ayyindi.",True
+TKT-00182,Ivala morning delivery raledu.,True
+TKT-00202,The pouch is leaking and some milk has spilled.,True
+TKT-00128,ऑर्डर किया हुआ उत्पाद नहीं मिला।,True
+TKT-00333,मेरी सदस्यता की मात्रा अपडेट नहीं हुई।,False
+TKT-00301,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00096,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",False
+TKT-00150,My scheduled milk delivery did not arrive today.,True
+TKT-00213,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00386,ఈ రోజు ఉదయం డెలివరీ రాలేదు. Follow-up: please share an update.,False
+TKT-00003,The milk tastes unusual today.,True
+TKT-00081,"Packet leak avutondi, konchem milk spill ayyindi.",True
+TKT-00074,My scheduled milk delivery did not arrive today.,True
+TKT-00239,I received a different product from what I ordered.,True
+TKT-00056,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",True
+TKT-00116,Possible contamination concern; please have QA review this immediately.,True
+TKT-00326,Please help me with my account issue.,False
+TKT-00321,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00252,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00327,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",True
+TKT-00248,Milk smells sour after opening. Please check this batch.,True
+TKT-00029,Possible contamination concern; please have QA review this immediately.,True
+TKT-00394,I received a different product from what I ordered. Follow-up: please share an update.,True
+TKT-00026,"Doodh ka smell khatta lag raha hai, please check.",True
+TKT-00315,I received a different product from what I ordered.,True
+TKT-00219,I appear to have been charged twice for this order.,False
+TKT-00347,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00282,Delivery expected time se late aayi.,True
+TKT-00296,"Packet leak avutondi, konchem milk spill ayyindi.",False
+TKT-00073,"Teen packet order kiye the, do hi mile.",False
+TKT-00155,"Anna milk sour ga undi, please check.",True
+TKT-00241,I ordered three packets but received only two.,False
+TKT-00136,ఉత్పత్తిలో కలుషిత పదార్థం ఉండవచ్చని అనుమానం. వెంటనే పరిశీలించండి.,True
+TKT-00232,"Cow milk order chesa, buffalo milk vachindi.",True
+TKT-00370,"Packet leak ho raha hai, milk gir gaya. Follow-up: please share an update.",False
+TKT-00193,"Account issue undi, help cheyyandi.",False
+TKT-00361,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి. Follow-up: please share an update.,True
+TKT-00334,Expected time kanna late ga vachindi.,False
+TKT-00198,"Wrong product vachindi, order ni verify cheyyandi.",True
+TKT-00206,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",True
+TKT-00340,"Teen packet order kiye the, do hi mile.",False
+TKT-00072,Ivala morning delivery raledu.,False
+TKT-00284,"Account issue undi, help cheyyandi.",False
+TKT-00189,"Delivery late ayyindi, please check route.",False
+TKT-00035,Milk smells sour after opening. Please check this batch.,True
+TKT-00100,आज सुबह डिलीवरी नहीं आई।,False
+TKT-00391,డెలివరీ ఆలస్యంగా వచ్చింది. Follow-up: please share an update.,False
+TKT-00297,"Delivery late ayyindi, please check route.",False
+TKT-00065,Packet open chesaka smell different ga undi.,False
+TKT-00254,ऑर्डर में एक सामान कम मिला है。,False
+TKT-00362,"दूध की गंध सामान्य नहीं है, कृपया जांच करें। Follow-up: please share an update.",True
+TKT-00197,"Milk sour ga undi, please check cheyyandi.",False
+TKT-00157,"Doodh ka smell khatta lag raha hai, please check.",False
+TKT-00359,Possible contamination concern; please have QA review this immediately.,True
+TKT-00237,ऑर्डर में एक सामान कम मिला है。,False
+TKT-00228,ఉత్పత్తిలో కలుషిత పదార్థం ఉండవచ్చని అనుమానం. వెంటనే పరిశీలించండి.,True
+TKT-00054,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,True
+TKT-00195,ప్యాకెట్ లీక్ అవుతోంది.,True
+TKT-00226,Expected time kanna late ga vachindi.,False
+TKT-00188,The milk tastes unusual today.,True
+TKT-00179,"Order lo 3 unnayi, 2 matrame deliver ayyayi.",False
+TKT-00350,I appear to have been charged twice for this order.,True
+TKT-00286,My scheduled milk delivery did not arrive today.,False
+TKT-00294,"Account issue undi, help cheyyandi.",False
+TKT-00280,I ordered three packets but received only two.,False
+TKT-00300,"Packet leak avutondi, konchem milk spill ayyindi.",False
+TKT-00364,"Doodh ka smell khatta lag raha hai, please check. Follow-up: please share an update.",True
+TKT-00184,The delivery arrived later than the expected window.,False
+TKT-00378,I ordered three packets but received only two. Follow-up: please share an update.,False
+TKT-00108,"Packet leak ho raha hai, milk gir gaya.",False
+TKT-00313,I ordered three packets but received only two.,False
+TKT-00171,"Cow milk order chesa, buffalo milk vachindi.",True
+TKT-00256,ప్యాకెట్ లీక్ అవుతోంది.,False
+TKT-00176,"Three packets order chesa, two matrame vachayi.",False
+TKT-00151,Packet open chesaka smell different ga undi.,False
+TKT-00200,Expected time kanna late ga vachindi.,True
+TKT-00349,I ordered three packets but received only two.,True
+TKT-00273,"Packet leak avutondi, konchem milk spill ayyindi.",False
+TKT-00215,ప్యాకెట్ లీక్ అవుతోంది.,False
+TKT-00009,ప్యాకెట్ లీక్ అవుతోంది.,False
+TKT-00078,ऑर्डर में एक सामान कम मिला है。,False
+TKT-00097,Expected time kanna late ga vachindi.,False
+TKT-00353,"Anna milk sour ga undi, please check.",True
+TKT-00380,"Teen packet order kiye the, do hi mile. Follow-up: please share an update.",False
+TKT-00127,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00034,Payment two times deduct ayyindi anukunta.,False
+TKT-00234,I appear to have been charged twice for this order.,False
+TKT-00233,"Safety concern undi, QA team ki urgent ga escalate cheyyandi.",True
+TKT-00177,"Milk sour ga undi, please check cheyyandi.",True
+TKT-00066,राशि दो बार कट गई है।,False
+TKT-00172,"Three packets order chesa, two matrame vachayi.",False
+TKT-00024,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",False
+TKT-00390,Expected time kanna late ga vachindi. Follow-up: please share an update.,False
+TKT-00212,"Anna milk sour ga undi, please check.",True
+TKT-00185,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",True
+TKT-00367,The milk tastes unusual today. Follow-up: please share an update.,False
+TKT-00322,My scheduled milk delivery did not arrive today.,False
+TKT-00392,"Cow milk order chesa, buffalo milk vachindi. Follow-up: please share an update.",True
+TKT-00303,"Doodh ka smell khatta lag raha hai, please check.",True
+TKT-00152,ऑर्डर किया हुआ उत्पाद नहीं मिला।,True
+TKT-00093,पैकेट से दूध लीक हो रहा है।,True
+TKT-00042,The milk tastes unusual today.,True
+TKT-00147,The delivery arrived later than the expected window.,False
+TKT-00191,"Packet leak avutondi, konchem milk spill ayyindi.",True
+TKT-00266,"Product mein contamination ka doubt hai, please urgently check.",True
+TKT-00164,The delivery arrived later than the expected window.,False
+TKT-00302,"Order lo 3 unnayi, 2 matrame deliver ayyayi.",False
+TKT-00328,"Teen packet order kiye the, do hi mile.",True
+TKT-00110,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",False
+TKT-00379,"Three packets order chesa, two matrame vachayi. Follow-up: please share an update.",False
+TKT-00400,"Account issue undi, help cheyyandi. Follow-up: please share an update.",False
+TKT-00329,Possible contamination concern; please have QA review this immediately.,True
+TKT-00355,Expected time kanna late ga vachindi.,False
+TKT-00119,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00397,చెల్లింపు రెండుసార్లు తీసుకున్నట్లు కనిపిస్తోంది。 Follow-up: please share an update.,False
+TKT-00036,Possible contamination concern; please have QA review this immediately.,True
+TKT-00339,ఉత్పత్తిలో కలుషిత పదార్థం ఉండవచ్చని అనుమానం. వెంటనే పరిశీలించండి.,True
+TKT-00345,आज सुबह डिलीवरी नहीं आई।,False
+TKT-00393,I received a different product from what I ordered. Follow-up: please share an update.,True
+TKT-00159,Ivala morning delivery raledu.,False
+TKT-00058,రేపటి డెలివరీని నిలిపివేయండి。,True
+TKT-00050,I received a different product from what I ordered.,True
+TKT-00298,"Doodh ka smell khatta lag raha hai, please check.",False
+TKT-00352,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",False
+TKT-00033,"Order lo 3 unnayi, 2 matrame deliver ayyayi.",False
+TKT-00135,ऑर्डर में एक सामान कम मिला है。,False
+TKT-00022,చెల్లింపు రెండుసార్లు తీసుకున్నట్లు కనిపిస్తోంది。,False
+TKT-00032,"Three packets order chesa, two matrame vachayi.",False
+TKT-00267,ప్యాకెట్ లీక్ అవుతోంది.,False
+TKT-00187,राशि दो बार कट गई है।,False
+TKT-00227,"Doodh ka smell khatta lag raha hai, please check.",True
+TKT-00231,"Teen packet order kiye the, do hi mile.",False
+TKT-00357,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",False
+TKT-00060,Aaj subah delivery nahi aayi.,False
+TKT-00251,"Three packets order chesa, two matrame vachayi.",False
+TKT-00183,"Delivery late ayyindi, please check route.",False
+TKT-00043,"Three packets order chesa, two matrame vachayi.",False
+TKT-00360,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",False
+TKT-00153,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00170,आज सुबह डिलीवरी नहीं आई।,True
+TKT-00161,రేపటి డెలివరీని నిలిపివేయండి。,False
+TKT-00044,The delivery arrived later than the expected window.,False
+TKT-00288,చెల్లింపు రెండుసార్లు తీసుకున్నట్లు కనిపిస్తోంది。,False
+TKT-00319,My scheduled milk delivery did not arrive today.,True
+TKT-00382,My scheduled milk delivery did not arrive today. Follow-up: please share an update.,False
+TKT-00399,Please pause my subscription for tomorrow. Follow-up: please share an update.,False
+TKT-00348,My scheduled milk delivery did not arrive today.,False
+TKT-00154,मेरी सदस्यता की मात्रा अपडेट नहीं हुई।,True
+TKT-00274,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,False
+TKT-00122,దయచేసి నాకు సహాయం చేయండి。,True
+TKT-00224,"Packet leak avutondi, konchem milk spill ayyindi.",False
+TKT-00025,Kal ka subscription pause karna hai.,False
+TKT-00190,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",False
+TKT-00341,"Cow milk mangaaya tha, buffalo milk mila.",True
+TKT-00230,Aaj subah delivery nahi aayi.,True
+TKT-00283,ప్యాకెట్ లీక్ అవుతోంది.,True
+TKT-00368,"Product mein contamination ka doubt hai, please urgently check. Follow-up: please share an update.",True
+TKT-00387,The delivery arrived later than the expected window. Follow-up: please share an update.,False
+TKT-00098,I ordered three packets but received only two.,False
+TKT-00144,The delivery arrived later than the expected window.,False
+TKT-00107,Please pause my subscription for tomorrow.,False
+TKT-00021,"Please help cheyyandi, details clarify cheyyali.",True
+TKT-00006,I received a different product from what I ordered.,True
+TKT-00351,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",True
+TKT-00118,ऑर्डर में एक सामान कम मिला है。,False
+TKT-00395,"Cow milk order chesa, buffalo milk vachindi. Follow-up: please share an update.",True
+TKT-00371,ప్యాకెట్ లీక్ అవుతోంది. Follow-up: please share an update.,False
+TKT-00087,"Packet leak avutondi, konchem milk spill ayyindi.",False
+TKT-00275,"Product mein contamination ka doubt hai, please urgently check.",True
+TKT-00324,The pouch is leaking and some milk has spilled.,True
+TKT-00396,I appear to have been charged twice for this order. Follow-up: please share an update.,True
+TKT-00106,Expected time kanna late ga vachindi.,False
+TKT-00175,Packet open chesaka smell different ga undi.,True
+TKT-00028,The pouch is leaking and some milk has spilled.,False
+TKT-00121,Please help me with my account issue.,False
+TKT-00263,Delivery expected time se late aayi.,True
+TKT-00308,The pouch is leaking and some milk has spilled.,True
+TKT-00305,आज सुबह डिलीवरी नहीं आई।,False
+TKT-00218,I appear to have been charged twice for this order.,True
+TKT-00264,Milk smells sour after opening. Please check this batch.,True
+TKT-00358,I received a different product from what I ordered.,False
+TKT-00101,"Anna milk sour ga undi, please check.",True
+TKT-00063,I ordered three packets but received only two.,False
+TKT-00398,मेरी सदस्यता की मात्रा अपडेट नहीं हुई। Follow-up: please share an update.,True
+TKT-00088,"Please help cheyyandi, details clarify cheyyali.",False
+TKT-00084,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",True
+TKT-00165,"Morning milk delivery raledu, status check cheyyandi.",False
+TKT-00216,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00149,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00335,The milk tastes unusual today.,True
+TKT-00019,"Wrong product vachindi, order ni verify cheyyandi.",True
+TKT-00142,I received a different product from what I ordered.,True
+TKT-00148,I received a different product from what I ordered.,False
+TKT-00309,Please pause my subscription for tomorrow.,False
+TKT-00015,The delivery arrived later than the expected window.,True
+TKT-00132,I appear to have been charged twice for this order.,False
+TKT-00162,"Packet leak avutondi, konchem milk spill ayyindi.",True
+TKT-00205,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00192,My scheduled milk delivery did not arrive today.,False
+TKT-00365,Packet open chesaka smell different ga undi. Follow-up: please share an update.,False
+TKT-00062,Aaj subah delivery nahi aayi.,False
+TKT-00120,"Cow milk mangaaya tha, buffalo milk mila.",True
+TKT-00027,దయచేసి నాకు సహాయం చేయండి。,False
+TKT-00008,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",True
+TKT-00064,"Account issue undi, help cheyyandi.",False
+TKT-00038,"Three packets order chesa, two matrame vachayi.",False
+TKT-00369,ఉత్పత్తిలో కలుషిత పదార్థం ఉండవచ్చని అనుమానం. వెంటనే పరిశీలించండి. Follow-up: please share an update.,True
+TKT-00160,Payment two times deduct ayyindi anukunta.,False
+TKT-00318,"Packet leak avutondi, konchem milk spill ayyindi.",True
+TKT-00209,Milk smells sour after opening. Please check this batch.,True
+TKT-00332,"Doodh ka smell khatta lag raha hai, please check.",True
+TKT-00306,"Cow milk order chesa, buffalo milk vachindi.",True
+TKT-00031,I received a different product from what I ordered.,True
+TKT-00385,आज सुबह डिलीवरी नहीं आई। Follow-up: please share an update.,False
+TKT-00091,My scheduled milk delivery did not arrive today.,False
+TKT-00180,डिलीवरी तय समय से देर से आई।,True
+TKT-00373,"Packet leak avutondi, konchem milk spill ayyindi. Follow-up: please share an update.",True
+TKT-00156,The pouch is leaking and some milk has spilled.,True
+TKT-00168,The milk tastes unusual today.,True
+TKT-00095,The pouch is leaking and some milk has spilled.,True
+TKT-00255,Possible contamination concern; please have QA review this immediately.,True
+TKT-00265,Milk smells sour after opening. Please check this batch.,False
+TKT-00094,"Packet leak ho raha hai, milk gir gaya.",True
+TKT-00005,I received a different product from what I ordered.,True
+TKT-00085,"Teen packet order kiye the, do hi mile.",False
+TKT-00104,The delivery arrived later than the expected window.,False
+TKT-00051,"Three packets order chesa, two matrame vachayi.",False
+TKT-00115,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00117,చెల్లింపు రెండుసార్లు తీసుకున్నట్లు కనిపిస్తోంది。,False
+TKT-00086,"Packet leak avutondi, konchem milk spill ayyindi.",True
+TKT-00017,I ordered three packets but received only two.,False
+TKT-00236,आज सुबह डिलीवरी नहीं आई।,False
+TKT-00178,"Invoice amount correct ga ledu, please verify.",True
+TKT-00145,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00320,I received a different product from what I ordered.,True
+TKT-00342,Repu subscription pause cheyyali.,False
+TKT-00077,My scheduled milk delivery did not arrive today.,False
+TKT-00299,ऑर्डर किया हुआ उत्पाद नहीं मिला।,True
+TKT-00310,"Cow milk order chesa, buffalo milk vachindi.",True
+TKT-00223,I ordered three packets but received only two.,False
+TKT-00225,"Delivery late ayyindi, please check route.",False
+TKT-00055,"Packet tear ayyindi, milk leak avutondi.",True
+TKT-00270,मेरी सदस्यता की मात्रा अपडेट नहीं हुई।,False
+TKT-00138,The pouch is leaking and some milk has spilled.,True
+TKT-00092,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00069,The pouch is leaking and some milk has spilled.,True
+TKT-00210,The milk tastes unusual today.,True
+TKT-00203,"Packet leak avutondi, konchem milk spill ayyindi.",True
+TKT-00040,I ordered three packets but received only two.,False
+TKT-00112,The pouch is leaking and some milk has spilled.,True
+TKT-00194,"Milk sour ga undi, please check cheyyandi.",True
+TKT-00338,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00384,Aaj subah delivery nahi aayi. Follow-up: please share an update.,False
+TKT-00289,I received a different product from what I ordered.,True
+TKT-00014,పాలు వాసన సాధారణంగా లేదు. దయచేసి పరిశీలించండి.,True
+TKT-00262,My scheduled milk delivery did not arrive today.,False
+TKT-00277,"दूध की गंध सामान्य नहीं है, कृपया जांच करें।",True
+TKT-00245,Expected time kanna late ga vachindi.,False
+TKT-00354,"Milk lo foreign particle undemo ani doubt, immediate ga check cheyyandi.",True
+TKT-00253,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00124,Please help me with my account issue.,False
+TKT-00344,Aaj subah delivery nahi aayi.,False
+TKT-00312,The milk tastes unusual today.,False
+TKT-00105,"మూడు ప్యాకెట్లు ఆర్డర్ చేశాను, రెండు మాత్రమే వచ్చాయి.",False
+TKT-00163,The pouch is leaking and some milk has spilled.,True
+TKT-00271,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00167,I appear to have been charged twice for this order.,False
+TKT-00166,Mujhe account ke baare mein help chahiye.,False
+TKT-00242,నేను ఆర్డర్ చేసిన ఉత్పత్తి కాకుండా వేరేది వచ్చింది。,False
+TKT-00083,"Milk lo foreign particle undemo ani doubt, immediate ga check cheyyandi.",True
+TKT-00269,"Teen packet order kiye the, do hi mile.",True
+TKT-00375,"Teen packet order kiye the, do hi mile. Follow-up: please share an update.",False
+TKT-00146,My scheduled milk delivery did not arrive today.,False
+TKT-00314,ఈ రోజు ఉదయం డెలివరీ రాలేదు.,False
+TKT-00311,I ordered three packets but received only two.,False
+TKT-00130,"Morning milk delivery raledu, status check cheyyandi.",False
+TKT-00246,"Three packets order chesa, two matrame vachayi.",False
+TKT-00114,డెలివరీ ఆలస్యంగా వచ్చింది.,False
+TKT-00229,ऑर्डर में एक सामान कम मिला है。,False
