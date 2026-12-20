@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from .adapters.synthetic_demo import SyntheticDemoAdapter
@@ -70,6 +70,16 @@ class IncidentNoteRequest(BaseModel):
 class IncidentDispositionRequest(BaseModel):
     disposition: str
     evidence_notes: str
+
+
+class CustomerChatStreamRequest(BaseModel):
+    customer_id: str
+    message: str
+    order_id: Optional[str] = None
+    has_attachment: bool = False
+    image_base64: Optional[str] = None
+    session_id: Optional[str] = None
+    pace_ms: int = 220
 
 
 def register_v3_routes(app, get_actor_dep) -> None:
@@ -745,6 +755,11 @@ def register_v3_routes(app, get_actor_dep) -> None:
         rows = db().execute("SELECT * FROM policy_versions ORDER BY created_at_utc DESC").fetchall()
         return [dict(r) for r in rows]
 
+    @router.get("/policy/kb")
+    def list_policy_kb():
+        from .policy_kb import SIDS_FARM_POLICY_KB
+        return {"kb_articles": SIDS_FARM_POLICY_KB, "demo_only": True}
+
     @router.get("/demo-video")
     def download_demo_video():
         video_path = Path(__file__).resolve().parent.parent.parent / "docs" / "ResolveIQ_SidsFarm_Demo.mp4"
@@ -852,6 +867,41 @@ def register_v3_routes(app, get_actor_dep) -> None:
             out_msgs.append(d)
         return {"session": dict(sess), "messages": out_msgs}
 
+    @router.post("/customer/chat/stream")
+    def stream_customer_chat(
+        payload: CustomerChatStreamRequest,
+        x_gemini_key: Optional[str] = Header(default=None, alias="X-Gemini-Key"),
+    ):
+        """Stream live agent tool checks (history, order, policy, remedy) followed by final payload."""
+        from .agentic_orchestrator import iter_autonomous_intake_pipeline
+
+        conn = db()
+        exists = conn.execute(
+            "SELECT 1 FROM customers WHERE customer_id = ?", (payload.customer_id,)
+        ).fetchone()
+        if not exists:
+            raise HTTPException(status_code=404, detail=f"Customer {payload.customer_id} not found.")
+
+        def _gen():
+            for ev in iter_autonomous_intake_pipeline(
+                conn=conn,
+                customer_id=payload.customer_id,
+                message=payload.message,
+                order_id=payload.order_id,
+                has_attachment=payload.has_attachment,
+                image_base64=payload.image_base64,
+                session_id=payload.session_id,
+                gemini_key=x_gemini_key,
+                pace_ms=max(0, min(payload.pace_ms, 500)),
+            ):
+                yield json.dumps(ev, ensure_ascii=False) + "\n"
+
+        return StreamingResponse(
+            _gen(),
+            media_type="application/x-ndjson",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
     @router.get("/cases/{case_id}/agent-trace")
     def get_case_agent_trace(
         case_id: str,
@@ -868,10 +918,15 @@ def register_v3_routes(app, get_actor_dep) -> None:
             "SELECT entity_type, entity_id, source_system, source_label, freshness_status, snapshot_hash, retrieved_at_utc FROM source_context_snapshots WHERE case_id = ? ORDER BY snapshot_id DESC",
             (case_id,),
         ).fetchall()
+        remedies = conn.execute(
+            "SELECT * FROM simulated_remedies WHERE case_id = ? ORDER BY created_at_utc DESC",
+            (case_id,),
+        ).fetchall()
         return {
             "case_id": case_id,
             "runs": [{**dict(r), "steps": json.loads(r["steps_json"] or "[]")} for r in runs],
             "source_snapshots": [dict(s) for s in snaps],
+            "simulated_remedies": [dict(rm) for rm in remedies],
         }
 
     @router.get("/metrics/runtime")
@@ -888,6 +943,7 @@ def register_v3_routes(app, get_actor_dep) -> None:
                 "sessions": conn.execute("SELECT COUNT(*) FROM chat_sessions").fetchone()[0],
                 "agent_runs": conn.execute("SELECT COUNT(*) FROM agent_runs").fetchone()[0],
                 "qa_conclusions": conn.execute("SELECT COUNT(*) FROM qa_conclusions").fetchone()[0],
+                "simulated_remedies": conn.execute("SELECT COUNT(*) FROM simulated_remedies").fetchone()[0],
             },
         }
 

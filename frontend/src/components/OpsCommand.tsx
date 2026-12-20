@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { RuntimeMetricsResponse } from "../api";
+import { PolicyKbArticle, RuntimeMetricsResponse } from "../api";
 import { Badge } from "./ui";
 
 type OpsSubTab = "operations" | "qa_review" | "investigation" | "governance";
@@ -32,6 +32,7 @@ export function OpsCommand({
   qaCases,
   capas,
   policyVersions,
+  policyKb,
   runtimeMetrics,
   benchmarkReport,
   onAssignIncident,
@@ -52,6 +53,7 @@ export function OpsCommand({
   qaCases: Array<Record<string, unknown>>;
   capas: Array<Record<string, unknown>>;
   policyVersions: Array<Record<string, unknown>>;
+  policyKb: PolicyKbArticle[];
   runtimeMetrics: RuntimeMetricsResponse | null;
   benchmarkReport: Record<string, unknown> | null;
   onAssignIncident: (incId: string, ownerId: string) => Promise<void>;
@@ -357,6 +359,34 @@ export function OpsCommand({
                 </table>
               </div>
             </div>
+
+            {policyKb.length > 0 && (
+              <div className="rounded-[24px] bg-white p-6 shadow-[0_8px_28px_rgba(7,6,8,0.04)]">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 font-sf-display text-xl font-bold uppercase text-[#070608]">
+                    Sid&apos;s Farm Care Policy Knowledge Base ({policyKb.length})
+                  </h2>
+                  <Badge tone="sky">CONCIERGE GROUNDING</Badge>
+                </div>
+                <p className="mt-1 text-sm text-[#4A404B]">
+                  Live SOP clauses retrieved during streaming intake and fed into Gemini / concierge responses.
+                </p>
+                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {policyKb.map((kb) => (
+                    <div key={kb.kb_id} className="rounded-2xl border border-[#EFECE6] bg-[#FAF9F7] p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-[#070608]">{kb.kb_id}</span>
+                        {kb.max_auto_credit_inr && (
+                          <Badge tone="emerald">Auto-Credit ≤ ₹{kb.max_auto_credit_inr}</Badge>
+                        )}
+                      </div>
+                      <div className="mt-1 text-sm font-bold text-[#070608]">{kb.title}</div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#4A404B]">{kb.summary}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -841,6 +871,34 @@ export function OpsCommand({
                 </table>
               </div>
             </div>
+
+            {policyKb.length > 0 && (
+              <div className="rounded-[24px] bg-white p-6 shadow-[0_8px_28px_rgba(7,6,8,0.04)]">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 font-sf-display text-xl font-bold uppercase text-[#070608]">
+                    Sid&apos;s Farm Care Policy Knowledge Base ({policyKb.length})
+                  </h2>
+                  <Badge tone="sky">CONCIERGE GROUNDING</Badge>
+                </div>
+                <p className="mt-1 text-sm text-[#4A404B]">
+                  Live SOP clauses retrieved during streaming intake and fed into Gemini / concierge responses.
+                </p>
+                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {policyKb.map((kb) => (
+                    <div key={kb.kb_id} className="rounded-2xl border border-[#EFECE6] bg-[#FAF9F7] p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-[#070608]">{kb.kb_id}</span>
+                        {kb.max_auto_credit_inr && (
+                          <Badge tone="emerald">Auto-Credit ≤ ₹{kb.max_auto_credit_inr}</Badge>
+                        )}
+                      </div>
+                      <div className="mt-1 text-sm font-bold text-[#070608]">{kb.title}</div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#4A404B]">{kb.summary}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

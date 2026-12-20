@@ -1,7 +1,10 @@
 import React, { useMemo, useRef, useState } from "react";
 import {
+  CheckCircle2,
+  ChevronDown,
   FlaskConical,
   ImagePlus,
+  Loader2,
   MessageSquare,
   Paperclip,
   PhoneCall,
@@ -11,10 +14,17 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Wallet,
   WifiOff,
   X,
 } from "lucide-react";
-import { Customer360, CustomerAccount, ChatSessionSummary } from "../api";
+import {
+  ChatSessionSummary,
+  Customer360,
+  CustomerAccount,
+  SimulatedRemedy,
+  ThinkingStep,
+} from "../api";
 import { Badge, Modal } from "./ui";
 
 const QUICK_STARTS = [
@@ -34,12 +44,14 @@ export function CustomerPortal({
   activeSessionId,
   onSelectSession,
   chatHistory,
+  thinkingSteps,
   chatMsg,
   setChatMsg,
   selectedOrderId,
   setSelectedOrderId,
   onSendChat,
   onNewConversation,
+  onStartScenario,
   onRequestHandoff,
   onCreateAccount,
   busy,
@@ -53,12 +65,14 @@ export function CustomerPortal({
   activeSessionId: string | null;
   onSelectSession: (sessionId: string) => void;
   chatHistory: Array<{ who: "user" | "bot"; text: string; image?: string; meta?: Record<string, unknown>; error?: boolean }>;
+  thinkingSteps: ThinkingStep[];
   chatMsg: string;
   setChatMsg: (v: string) => void;
   selectedOrderId: string;
   setSelectedOrderId: (v: string) => void;
   onSendChat: (e: React.FormEvent, imageBase64?: string) => void;
   onNewConversation: () => void;
+  onStartScenario: (targetCustomerId: string, presetMessage: string) => Promise<void>;
   onRequestHandoff: (caseId: string) => Promise<void>;
   onCreateAccount: (form: {
     display_name: string;
@@ -153,9 +167,9 @@ export function CustomerPortal({
               <span className="inline-flex h-8 w-10 items-center justify-center rounded-[40%_60%_55%_45%] bg-[#D8EDE2] font-sf-display text-sm font-bold text-[#070608]">
                 3
               </span>
-              <div className="text-sm font-bold text-[#070608]">Human QA &amp; care</div>
+              <div className="text-sm font-bold text-[#070608]">Instant wallet help &amp; QA</div>
               <p className="text-sm leading-snug text-[#6A616B]">
-                Zero automated refunds or AI safety certifications.
+                Clean verified misses simulate wallet credit; safety cues route straight to QA.
               </p>
             </div>
           </div>
@@ -166,6 +180,18 @@ export function CustomerPortal({
               Try a complaint scenario
             </h2>
             <div className="mt-3 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() =>
+                  onStartScenario(
+                    "CUST-DEMO-CLEAN",
+                    "My morning A2 milk order ORD-DEMO-CLEAN-2 did not arrive today, please refund to my wallet."
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0F3D24]/35 bg-[#D8EDE2] px-4 py-2 text-sm font-semibold text-[#0F3D24] transition hover:border-[#0F3D24] hover:bg-[#c8e6d5]"
+              >
+                <Wallet className="h-3.5 w-3.5" /> Simulated Refund (Clean Account)
+              </button>
               {QUICK_STARTS.map((q) => (
                 <button
                   key={q.label}
@@ -224,17 +250,24 @@ export function CustomerPortal({
             </div>
 
             <div className="min-w-0">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label htmlFor="demo-customer-select" className="block text-xs font-bold uppercase tracking-widest text-[#6A616B]">
                   Demo customer session
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setShowNewModal(true)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#070608] px-3 py-1 text-xs font-semibold text-[#FBD880] hover:bg-[#1E1A1E]"
-                >
-                  <Plus className="h-3.5 w-3.5" /> New Account
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(cust360?.simulated_wallet_balance_inr || 0) > 0 && (
+                    <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#D8EDE2] px-2.5 py-1 text-xs font-bold text-[#0F3D24]">
+                      <Wallet className="h-3 w-3 shrink-0" /> ₹{Number(cust360?.simulated_wallet_balance_inr).toFixed(0)} Wallet
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowNewModal(true)}
+                    className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#070608] px-3 py-1 text-xs font-semibold text-[#FBD880] hover:bg-[#1E1A1E]"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> New Account
+                  </button>
+                </div>
               </div>
               <select
                 id="demo-customer-select"
@@ -242,7 +275,7 @@ export function CustomerPortal({
                 onChange={(e) => onSelectCustomer(e.target.value)}
                 className="mt-2.5 h-11 w-full min-w-0 truncate rounded-xl border border-[#D4CFC7] bg-white px-3.5 text-sm font-medium text-[#070608] focus:border-[#070608] focus:outline-none"
               >
-                {customers.slice(0, 15).map((c) => (
+                {customers.slice(0, 30).map((c) => (
                   <option key={c.customer_id} value={c.customer_id}>
                     {c.display_name} — {c.area || c.city} ({c.preferred_language})
                   </option>
@@ -356,15 +389,14 @@ export function CustomerPortal({
                     తెలుగు, हिन्दी, or mixed-language text, and attach a photo if helpful.
                   </p>
                   <p className="mt-2.5 text-xs text-[#6A616B]">
-                    Your words are preserved verbatim for human agent &amp; QA review. No automatic
-                    refunds or medical advice are issued here.
+                    ResolveIQ checks your order, prior tickets, and Sid&apos;s Farm policy live — issuing simulated wallet credit for eligible clean claims or escalating to human QA/Ops.
                   </p>
                 </div>
               ) : (
                 chatHistory.map((m, i) => (
                   <div key={i} className={`flex ${m.who === "user" ? "justify-end" : "justify-start"}`}>
                     <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                      className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                         m.who === "user"
                           ? "bg-[#070608] text-white"
                           : m.error
@@ -379,32 +411,85 @@ export function CustomerPortal({
                           className="mb-2.5 max-h-40 rounded-xl object-cover"
                         />
                       )}
+                      {m.who === "bot" &&
+                        Boolean((m.meta?.simulated_remedy as SimulatedRemedy | undefined)?.executed) && (() => {
+                          const rem = m.meta?.simulated_remedy as SimulatedRemedy;
+                          return (
+                            <div className="mb-2.5 rounded-xl border border-[#0F3D24]/20 bg-[#D8EDE2]/75 px-3 py-2 text-xs text-[#0F3D24]">
+                              <div className="flex items-center justify-between font-bold">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Wallet className="h-3.5 w-3.5" /> Simulated Wallet Credit
+                                </span>
+                                <span className="font-mono">+₹{Number(rem.amount_inr).toFixed(0)}</span>
+                              </div>
+                              <div className="mt-0.5 font-mono text-[10px] text-[#0F3D24]/85">
+                                {rem.remedy_id} · {rem.policy_clause} · {rem.status}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       <p className="whitespace-pre-wrap">{m.text}</p>
                       {m.who === "bot" && m.meta && (() => {
                         const tier =
                           m.meta.autonomy_tier ||
                           (m.meta.agent_run as Record<string, unknown> | undefined)?.autonomy_tier;
+                        const steps = (m.meta.thinking_steps as ThinkingStep[] | undefined) || [];
+                        const provider = m.meta.reply_provider ? String(m.meta.reply_provider) : "";
                         return (
-                          <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#EFECE6] pt-2 text-xs text-[#6A616B]">
-                            {Boolean(m.meta.case_id) && (
-                              <span className="font-mono font-bold text-[#070608]">
-                                {String(m.meta.case_id)}
-                              </span>
-                            )}
-                            {Boolean(m.meta.status) && (
-                              <Badge tone={m.meta.status === "ESCALATED" ? "rose" : "amber"}>
-                                {String(m.meta.status)}
-                              </Badge>
-                            )}
-                            {Boolean(tier) && (
-                              <span className="rounded-full bg-[#DFF7FF] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0B4F6C]">
-                                {String(tier).split("_")[0]}
-                              </span>
-                            )}
-                            {Boolean((m.meta.understanding as Record<string, unknown> | undefined)?.food_safety_cue) && (
-                              <span className="inline-flex items-center gap-1 font-semibold text-rose-700">
-                                <ShieldAlert className="h-3.5 w-3.5" /> QA Priority
-                              </span>
+                          <div className="mt-2.5 space-y-2 border-t border-[#EFECE6] pt-2 text-xs text-[#6A616B]">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {Boolean(m.meta.case_id) && (
+                                <span className="font-mono font-bold text-[#070608]">
+                                  {String(m.meta.case_id)}
+                                </span>
+                              )}
+                              {Boolean(m.meta.status) && (
+                                <Badge
+                                  tone={
+                                    m.meta.status === "RESOLVED"
+                                      ? "emerald"
+                                      : m.meta.status === "ESCALATED"
+                                      ? "rose"
+                                      : "amber"
+                                  }
+                                >
+                                  {String(m.meta.status)}
+                                </Badge>
+                              )}
+                              {Boolean(tier) && (
+                                <span className="rounded-full bg-[#DFF7FF] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0B4F6C]">
+                                  {String(tier).split("_")[0]}
+                                </span>
+                              )}
+                              {provider && (
+                                <span className="rounded-full bg-[#F5EEE7] px-2 py-0.5 text-[10px] font-semibold text-[#4A404B]">
+                                  {provider.startsWith("gemini") ? "Gemini LLM" : "Policy Concierge"}
+                                </span>
+                              )}
+                              {Boolean((m.meta.understanding as Record<string, unknown> | undefined)?.food_safety_cue) && (
+                                <span className="inline-flex items-center gap-1 font-semibold text-rose-700">
+                                  <ShieldAlert className="h-3.5 w-3.5" /> QA Priority
+                                </span>
+                              )}
+                            </div>
+                            {steps.length > 0 && (
+                              <details className="group rounded-xl bg-[#FAF9F7] px-2.5 py-1.5 text-[11px]">
+                                <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-[#4A404B]">
+                                  <span>Checked {steps.length} live data sources &amp; policies</span>
+                                  <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
+                                </summary>
+                                <div className="mt-2 space-y-1.5 border-t border-[#EFECE6] pt-1.5">
+                                  {steps.map((st, idx) => (
+                                    <div key={idx} className="text-[11px] leading-snug">
+                                      <div className="flex items-center justify-between font-semibold text-[#070608]">
+                                        <span>✓ {st.label}</span>
+                                        <span className="font-mono text-[10px] text-[#6A616B]">{st.latency_ms} ms</span>
+                                      </div>
+                                      <div className="text-[#4A404B]">{st.detail}</div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </details>
                             )}
                           </div>
                         );
@@ -415,8 +500,35 @@ export function CustomerPortal({
               )}
               {busy && (
                 <div className="flex justify-start">
-                  <div className="rounded-2xl bg-white px-4 py-2.5 text-sm text-[#6A616B] shadow-xs">
-                    Logging case &amp; verifying order context...
+                  <div className="w-full max-w-[92%] rounded-2xl border border-[#E5E2DC] bg-white p-3.5 text-xs shadow-[0_4px_16px_rgba(7,6,8,0.06)]">
+                    <div className="flex items-center gap-2 font-bold text-[#070608]">
+                      <Loader2 className="h-4 w-4 animate-spin text-[#78AFBF]" />
+                      ResolveIQ Care Agent checking live records...
+                    </div>
+                    {thinkingSteps.length === 0 ? (
+                      <div className="mt-2 text-[#6A616B]">Connecting to customer history &amp; policy engine...</div>
+                    ) : (
+                      <div className="mt-2.5 space-y-2">
+                        {thinkingSteps.map((st) => (
+                          <div key={st.step_id} className="flex items-start gap-2 leading-snug">
+                            {st.status === "done" ? (
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F3D24]" />
+                            ) : (
+                              <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-[#78AFBF]" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2 font-semibold text-[#070608]">
+                                <span>{st.label}</span>
+                                {st.status === "done" && (
+                                  <span className="font-mono text-[10px] text-[#6A616B]">{st.latency_ms} ms</span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-[#4A404B]">{st.detail}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -497,7 +609,7 @@ export function CustomerPortal({
 
       {/* Signature Sid's Farm Black Trust Strip */}
       <div className="hidden bg-[#070608] py-3.5 text-center text-sm font-medium tracking-wide text-white md:block">
-        Original Language Preserved &nbsp;•&nbsp; Verified Order &amp; Batch Context &nbsp;•&nbsp; Deterministic Policy Rules &nbsp;•&nbsp; Zero Autonomous Refunds &nbsp;•&nbsp; Full Audit Trail
+        Original Language Preserved &nbsp;•&nbsp; Verified Order &amp; Batch Context &nbsp;•&nbsp; Live Policy &amp; History Checks &nbsp;•&nbsp; Simulated Wallet Credits &nbsp;•&nbsp; Full Audit Trail
       </div>
 
       {/* 3 Signature Sid's Farm Pastel Cards Section (Desktop) */}

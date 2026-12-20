@@ -181,3 +181,65 @@ def test_seed_v3_corpus_bulk_loader(tmp_path: Path):
     assert summary["orders"] >= 10000
     assert summary["cases"] >= 2200
     assert summary["interactions"] >= 2640
+
+
+def test_clean_account_simulated_wallet_refund_and_streaming(tmp_path: Path):
+    import json as json_mod
+
+    app = create_app(db_path=tmp_path / "refund_stream.db")
+    with TestClient(app) as client:
+        # 1. Policy KB endpoint is loaded and accessible
+        r_kb = client.get("/api/v1/policy/kb")
+        assert r_kb.status_code == 200
+        kb_ids = {k["kb_id"] for k in r_kb.json()["kb_articles"]}
+        assert {"POL-WALLET-01", "POL-SAFETY-01", "POL-AREA-02"}.issubset(kb_ids)
+
+        cust_headers = {
+            "X-Role": "customer",
+            "X-Actor-Id": "CUST-DEMO-CLEAN",
+            "X-Customer-Id": "CUST-DEMO-CLEAN",
+        }
+
+        # 2. Stream clean missed delivery on ORD-DEMO-CLEAN-2 (NOT_DELIVERED, Rs 190) -> simulates Wallet Credit
+        r_stream = client.post(
+            "/api/v1/customer/chat/stream",
+            headers=cust_headers,
+            json={
+                "customer_id": "CUST-DEMO-CLEAN",
+                "order_id": "ORD-DEMO-CLEAN-2",
+                "message": "My morning A2 milk order ORD-DEMO-CLEAN-2 did not arrive today, please refund to my wallet.",
+                "pace_ms": 0,
+            },
+        )
+        assert r_stream.status_code == 200
+        events = [json_mod.loads(line) for line in r_stream.text.splitlines() if line.strip()]
+        step_ids = [e["step_id"] for e in events if e["type"] == "step" and e["status"] == "done"]
+        assert step_ids == [
+            "session_history",
+            "understanding",
+            "current_order",
+            "policy_check",
+            "remedy_and_llm",
+        ]
+
+        result = [e["payload"] for e in events if e["type"] == "result"][0]
+        assert result["status"] == "RESOLVED"
+        assert result["agent_run"]["autonomy_tier"] == "L3_SAFE_AUTONOMOUS"
+        assert result["simulated_remedy"]["executed"] is True
+        assert result["simulated_remedy"]["remedy_type"] == "SIMULATED_WALLET_CREDIT"
+        assert result["simulated_remedy"]["amount_inr"] == 190.0
+        assert result["simulated_remedy"]["policy_clause"] == "POL-WALLET-01"
+        assert "190" in result["bot_reply"]
+
+        # 3. Verify balance reflected on Customer 360 & trace API
+        r_360 = client.get("/api/v1/customers/CUST-DEMO-CLEAN/360", headers=cust_headers)
+        assert r_360.status_code == 200
+        assert r_360.json()["simulated_wallet_balance_inr"] == 190.0
+        assert len(r_360.json()["wallet_credits"]) == 1
+
+        r_trace = client.get(
+            f"/api/v1/cases/{result['case_id']}/agent-trace",
+            headers={"X-Role": "agent", "X-Actor-Id": "agent-1"},
+        )
+        assert r_trace.status_code == 200
+        assert len(r_trace.json()["simulated_remedies"]) == 1

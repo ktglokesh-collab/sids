@@ -53,7 +53,7 @@ class UnderstandingResult(BaseModel):
 
 _TELUGU_RE = re.compile(r"[\u0C00-\u0C7F]")
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
-_ORDER_REF_RE = re.compile(r"\b(ORD-\d{3,8})\b", re.IGNORECASE)
+_ORDER_REF_RE = re.compile(r"\b(ORD-[A-Z0-9-]{3,20})\b", re.IGNORECASE)
 _ORDER_NUM_RE = re.compile(r"\border\s*(?:#|no\.?|id)?\s*[:\-]?\s*(\d{4,8})\b", re.IGNORECASE)
 _BATCH_REF_RE = re.compile(r"\b(BAT-[A-Z0-9-]{3,20})\b", re.IGNORECASE)
 _TIME_REF_RE = re.compile(r"\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)|morning|evening|today|yesterday|aaj|ivala|ninna)\b", re.IGNORECASE)
@@ -113,7 +113,8 @@ _SHORT_TERMS = {
     "ek kam", "thakkuva", "తక్కువ", "మాత్రమే", "कम", "गायब", "ही मिले",
 }
 _MISSED_TERMS = {
-    "missed", "not delivered", "never arrived", "didn't deliver", "did not deliver",
+    "missed", "not delivered", "never arrived", "did not arrive", "didn't arrive",
+    "not arrived", "didn't deliver", "did not deliver", "never delivered",
     "no delivery", "nahi aaya", "nahi aayi", "raaledu", "raledu",
     "రాలేదు", "डिलीवरी नहीं", "नहीं आया", "नहीं आई",
 }
@@ -339,23 +340,268 @@ def analyze_complaint(
         raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
         parsed = json.loads(raw_text)
         order_match = _ORDER_REF_RE.search(payload.complaint_text)
+        order_num = _ORDER_NUM_RE.search(payload.complaint_text)
+        extracted_order = (
+            order_match.group(1).upper()
+            if order_match
+            else (f"ORD-{order_num.group(1)}" if order_num else None)
+        )
         batch_match = _BATCH_REF_RE.search(payload.complaint_text)
+        urgency = parsed.get("urgency", "MEDIUM")
+        food_safety = bool(parsed.get("food_safety_cue", False))
+        urg_tier = "P0" if food_safety or urgency == "CRITICAL" else ("P1" if urgency == "HIGH" else ("P2" if urgency == "MEDIUM" else "P3"))
         return UnderstandingResult(
             ticket_id=payload.ticket_id,
             language_code=parsed.get("language_code", detect_language(payload.complaint_text)),
             english_translation=parsed.get("english_translation"),
             category=parsed.get("category", "OTHER"),
-            urgency=parsed.get("urgency", "MEDIUM"),
-            food_safety_cue=bool(parsed.get("food_safety_cue", False)),
+            urgency=urgency,
+            urgency_tier=urg_tier,
+            food_safety_cue=food_safety,
             natural_variation_cue=bool(parsed.get("natural_variation_cue", False)),
-            extracted_order_ref=order_match.group(1).upper() if order_match else None,
+            extracted_order_ref=extracted_order,
             extracted_batch_ref=batch_match.group(1).upper() if batch_match else None,
             image_observation=parsed.get("image_observation"),
             confidence=float(parsed.get("confidence", 0.75)),
             model_provider="gemini",
             model_version=model,
             prompt_hash=_prompt_hash(),
+            summary_original_language=payload.complaint_text[:240],
+            customer_claims=[payload.complaint_text[:240]] if payload.complaint_text else [],
+            needs_human_review=True,
         )
     except Exception:
         # Safe fallback: never drop a case on model failure (FR-29)
         return analyze_deterministic(payload)
+
+
+def _deterministic_concierge_reply(
+    *,
+    case_id: str,
+    understanding: UnderstandingResult,
+    order_summary: dict,
+    prior_total: int,
+    same_cat_prior: int,
+    peer_count: int,
+    area: str,
+    pattern_verdict: str,
+    escalation_target: str,
+    policy_id: str,
+    policy_clause: str,
+    simulated_remedy: Optional[dict] = None,
+    has_missing_photo: bool = False,
+    natural_variation_cue: bool = False,
+    recommended_bot_reply: Optional[str] = None,
+) -> str:
+    """Grounded, empathetic response when offline or when deterministic misuse phrasing is required."""
+    if pattern_verdict == "POLICY_MISUSE_PACKAGING" and recommended_bot_reply:
+        return recommended_bot_reply
+
+    lang = understanding.language_code
+    oid = order_summary.get("order_id") or "your recent order"
+    prod = order_summary.get("product_name") or order_summary.get("product_id") or "dairy items"
+    d_stat = order_summary.get("delivery_status") or "RECORDED"
+    amt = order_summary.get("amount_inr") or 0.0
+
+    if simulated_remedy and simulated_remedy.get("executed"):
+        rem_amt = float(simulated_remedy["amount_inr"])
+        rem_id = simulated_remedy["remedy_id"]
+        if lang in {"hi", "hi-Latn"}:
+            return (
+                f"Namaste! Maine aapka order {oid} ({prod}, status: {d_stat}) aur aapki account history ({prior_total} purane tickets) check ki. "
+                f"Sid's Farm Care Policy {simulated_remedy['policy_clause']} ke tahat ₹{rem_amt:.0f} ka instant Simulated Wallet Credit "
+                f"(Ref: {rem_id}) aapke account mein credit kar diya gaya hai (Case {case_id})."
+            )
+        if lang in {"te", "te-en", "te-Latn"}:
+            return (
+                f"Namaskaram! Mee order {oid} ({prod}, status: {d_stat}) mariyu account history ({prior_total} prior tickets) check chesamu. "
+                f"Sid's Farm Policy {simulated_remedy['policy_clause']} prakaram ₹{rem_amt:.0f} Simulated Wallet Credit (Ref: {rem_id}) "
+                f"ventane mee wallet ki credit chesamu (Case {case_id})."
+            )
+        return (
+            f"I checked your order {oid} ({prod}, delivery status: {d_stat}) and verified your account history ({prior_total} prior tickets). "
+            f"Under Sid's Farm Care Policy {simulated_remedy['policy_clause']}, I've issued an instant Simulated Wallet Credit of ₹{rem_amt:.0f} "
+            f"(Ref: {rem_id}) and logged {case_id} as resolved so you aren't out of pocket."
+        )
+
+    if understanding.food_safety_cue or pattern_verdict == "BATCH_QUALITY_SPIKE":
+        if lang in {"hi", "hi-Latn"}:
+            return (
+                f"Namaste — humne turant aapka order {oid} ({prod}, Batch {order_summary.get('batch_id') or 'tracked'}) check kiya hai. "
+                f"Food-safety Policy D-001 (POL-SAFETY-01) ke tahat {case_id} ko urgent L1 QA review ke liye bheja gaya hai; "
+                "kripya packet alag rakhein — humari QA team batch aur sample inspect karke aapse jaldi sampark karegi."
+            )
+        if lang in {"te", "te-en", "te-Latn"}:
+            return (
+                f"Namaskaram — mee order {oid} ({prod}, Batch {order_summary.get('batch_id') or 'tracked'}) mariyu batch records ventane check chesamu. "
+                f"Policy D-001 (POL-SAFETY-01) prakaram {case_id} ni Urgent QA Review ki escalate chesamu. Dayachesi aa packet ni pakkana unchandi; "
+                "maa QA specialist batch check chesi meeku ventane update istharu."
+            )
+        return (
+            f"I've immediately verified {oid} ({prod}, Batch {order_summary.get('batch_id') or 'N/A'}) and escalated {case_id} for Urgent L1 QA Review under Policy D-001 (POL-SAFETY-01). "
+            "Please keep the pouch refrigerated/aside if possible — our Quality Assurance specialist is reviewing the batch logs and will reach out shortly."
+        )
+
+    if pattern_verdict == "AREA_LOGISTICS_ISSUE":
+        if lang in {"hi", "hi-Latn"}:
+            return (
+                f"Namaste! Maine aapka order {oid} ({prod}, status: {d_stat}) aur purane tickets ({prior_total} total, {same_cat_prior} missed drops) check kiye. "
+                f"{area} ({order_summary.get('route_id') or 'aapke route'}) par {peer_count} aur neighbors ne bhi yahi delivery issue report kiya hai — "
+                f"Policy {policy_id} (POL-AREA-02) ke tahat {case_id} ko priority Ops recovery & disruption credit review ke liye Operations Manager ko assign kar diya gaya hai."
+            )
+        if lang in {"te", "te-en", "te-Latn"}:
+            return (
+                f"Namaskaram! Mee order {oid} ({prod}, status: {d_stat}) mariyu account history ({prior_total} prior cases) check chesamu. "
+                f"{area} route lo inko {peer_count} customers kuda ide delivery problem report chesaru. "
+                f"Policy {policy_id} (POL-AREA-02) prakaram {case_id} ni priority route recovery & credit review kosam Ops Manager ki escalate chesamu."
+            )
+        return (
+            f"I checked {oid} ({prod}, delivery status: {d_stat}) along with your account history ({prior_total} prior cases) and route logs for {area}. "
+            f"Because {peer_count} nearby subscribers on route {order_summary.get('route_id') or area} reported the same disruption, "
+            f"Policy {policy_id} (POL-AREA-02) routed {case_id} directly to Operations Management for priority route recovery and credit clearance."
+        )
+
+    if has_missing_photo:
+        return (
+            f"I pulled your order {oid} ({prod}, ₹{amt:.0f}, status: {d_stat}) and checked Policy {policy_id} (POL-PHOTO-01). "
+            f"Everything on your clean account looks eligible, so please upload a quick photo of the pouch/seal using the camera button below — "
+            f"once attached, I can immediately trigger verification or a simulated wallet credit on {case_id}."
+        )
+
+    if natural_variation_cue:
+        return (
+            f"I checked {oid} ({prod}, Batch {order_summary.get('batch_id') or 'tracked'}, QA: {order_summary.get('batch_qa_status') or 'RELEASED'}) against Policy POL-VARIATION-01. "
+            "Because Sid's Farm milk uses zero thickeners or preservatives, mild seasonal shifts in cream thickness or color can occur naturally. "
+            f"If the milk tastes sour or has curdled, please attach a photo on {case_id} so our QA team can assist immediately."
+        )
+
+    if understanding.category == "SUBSCRIPTION_ORDER" and recommended_bot_reply:
+        return (
+            f"I checked your account and latest order {oid} ({prod}, scheduled {order_summary.get('scheduled_delivery_date') or 'next cycle'}) under Policy POL-SUB-01. "
+            + recommended_bot_reply
+        )
+
+    return (
+        f"I checked order {oid} ({prod}, ₹{amt:.0f}, delivery status: {d_stat}) along with your {prior_total} prior ticket(s) against Policy {policy_id} ({policy_clause}). "
+        f"I've logged {case_id} and queued it with {escalation_target.replace('_', ' ').title()} with full order and batch traceability attached."
+    )
+
+
+def generate_concierge_response(
+    *,
+    case_id: str,
+    complaint_text: str,
+    understanding: UnderstandingResult,
+    order_summary: dict,
+    prior_total: int,
+    same_cat_prior: int,
+    prior_snippets: list[str],
+    peer_count: int,
+    area: str,
+    pattern_verdict: str,
+    escalation_target: str,
+    policy_id: str,
+    policy_clause: str,
+    kb_clauses: list[dict],
+    simulated_remedy: Optional[dict] = None,
+    has_missing_photo: bool = False,
+    natural_variation_cue: bool = False,
+    recommended_bot_reply: Optional[str] = None,
+    api_key_override: Optional[str] = None,
+) -> tuple[str, str]:
+    """Generate a helpful, policy-grounded response via Gemini LLM if configured, else rich local synthesis."""
+    fallback = _deterministic_concierge_reply(
+        case_id=case_id,
+        understanding=understanding,
+        order_summary=order_summary,
+        prior_total=prior_total,
+        same_cat_prior=same_cat_prior,
+        peer_count=peer_count,
+        area=area,
+        pattern_verdict=pattern_verdict,
+        escalation_target=escalation_target,
+        policy_id=policy_id,
+        policy_clause=policy_clause,
+        simulated_remedy=simulated_remedy,
+        has_missing_photo=has_missing_photo,
+        natural_variation_cue=natural_variation_cue,
+        recommended_bot_reply=recommended_bot_reply,
+    )
+
+    # Preserve exact deterministic compliance phrasing on misuse declines
+    if pattern_verdict == "POLICY_MISUSE_PACKAGING":
+        return fallback, "local_policy_concierge"
+
+    api_key = api_key_override or os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return fallback, "local_policy_concierge"
+
+    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    kb_text = "\n".join(f"- {c['kb_id']} ({c['title']}): {c['summary']}" for c in kb_clauses)
+    concierge_context = {
+        "case_id": case_id,
+        "detected_language": understanding.language_code,
+        "category": understanding.category,
+        "customer_message": complaint_text,
+        "checked_current_order": order_summary,
+        "checked_older_ticket_history": {
+            "total_prior_cases": prior_total,
+            "same_category_prior_cases": same_cat_prior,
+            "recent_tickets": prior_snippets[:3],
+            "area": area,
+            "nearby_peer_same_issue_count": peer_count,
+        },
+        "matched_policy_rule": {"policy_id": policy_id, "clause": policy_clause},
+        "pattern_verdict": pattern_verdict,
+        "escalation_target": escalation_target,
+        "missing_photo_required": has_missing_photo,
+        "simulated_remedy_executed": simulated_remedy,
+    }
+    sys_prompt = (
+        "You are Sid's Farm ResolveIQ Care Concierge — warm, specific, trustworthy, and genuinely helpful.\n"
+        "You have JUST queried the live customer database, order/delivery system, prior ticket history, and Sid's Farm policies below.\n"
+        "Sid's Farm Policies:\n"
+        f"{kb_text}\n\n"
+        "Instructions:\n"
+        "1. Reply in the EXACT same language/script as `detected_language` (English, Hindi/Devanagari, Hinglish `hi-Latn`, Telugu, or Roman Telugu `te-Latn`/`te-en`).\n"
+        "2. Directly address the customer's question and show what you actually checked: quote their real order ID, item, delivery status, and relevant ticket/area findings naturally.\n"
+        "3. Follow the grounded facts strictly:\n"
+        "   - If `simulated_remedy_executed.executed` is true: warmly confirm the exact Simulated Wallet Credit amount in INR and reference ID (`remedy_id`) under the policy.\n"
+        "   - If `missing_photo_required` is true: ask kindly for a quick pouch photo in chat to unlock instant verification/wallet credit.\n"
+        "   - If `escalation_target` is OPS_MANAGER or QA_REVIEWER: clearly explain why (area disruption across neighbors OR food-safety/batch QA policy) and what happens next, citing `case_id`.\n"
+        "   - NEVER invent credits, refunds, or medical safety guarantees not present in the facts.\n"
+        "4. Write 3-4 concise, natural sentences without robot boilerplate or markdown headers."
+    )
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    try:
+        resp = httpx.post(
+            url,
+            json={
+                "contents": [
+                    {
+                        "parts": [
+                            {
+                                "text": f"{sys_prompt}\n\nVerified Case & Order Context:\n{json.dumps(concierge_context, ensure_ascii=False)}"
+                            }
+                        ]
+                    }
+                ],
+                "generationConfig": {"temperature": 0.25, "maxOutputTokens": 320},
+            },
+            timeout=15.0,
+        )
+        resp.raise_for_status()
+        text = (
+            resp.json()
+            .get("candidates", [{}])[0]
+            .get("content", {})
+            .get("parts", [{}])[0]
+            .get("text", "")
+            .strip()
+        )
+        if text:
+            return text, f"gemini:{model}"
+    except Exception:
+        pass
+    return fallback, "local_policy_concierge"

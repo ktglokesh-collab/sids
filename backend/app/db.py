@@ -940,7 +940,14 @@ def _seed_demo_scenarios(conn: sqlite3.Connection) -> None:
         ("ORD-DEMO-BATCH-1", "CUST-DEMO-BATCH", "Hyderabad", "sid_app", "2026-12-05T20:30:00+05:30", "2026-12-06", "FULFILLED", "INV-D-301", "MILK_COW_1L", 2, "BAT-PLANTED-001", "RTE-HYD-05", "RDR-HYD-11", "DELIVERED"),
         ("ORD-DEMO-TAMPER-1", "CUST-DEMO-TAMPER", "Bengaluru", "sid_app", "2026-12-11T21:00:00+05:30", "2026-12-12", "FULFILLED", "INV-D-401", "PANEER_200G", 2, "BAT-0055", "RTE-BEN-03", "RDR-BEN-04", "DELIVERED"),
         ("ORD-DEMO-CLEAN-1", "CUST-DEMO-CLEAN", "Bengaluru", "sid_app", "2026-12-11T21:00:00+05:30", "2026-12-12", "FULFILLED", "INV-D-501", "MILK_A2_1L", 1, "BAT-0003", "RTE-BEN-01", "RDR-BEN-01", "DELIVERED"),
+        ("ORD-DEMO-CLEAN-2", "CUST-DEMO-CLEAN", "Bengaluru", "sid_app", "2026-12-18T21:15:00+05:30", "2026-12-19", "FULFILLED", "INV-D-502", "MILK_A2_1L", 2, "BAT-0003", "RTE-BEN-01", "RDR-BEN-01", "NOT_DELIVERED"),
     ]
+    price_map = {
+        "MILK_A2_1L": 95.0,
+        "MILK_BUFFALO_1L": 84.0,
+        "MILK_COW_1L": 72.0,
+        "PANEER_200G": 110.0,
+    }
     for oid, cid, city, ch, c_at, s_dt, o_st, inv, pid, qty, bid, rid, rdr, d_st in demo_orders:
         conn.execute(
             """INSERT OR IGNORE INTO orders
@@ -951,8 +958,8 @@ def _seed_demo_scenarios(conn: sqlite3.Connection) -> None:
         conn.execute(
             """INSERT OR IGNORE INTO order_items
             (order_item_id, order_id, product_id, quantity_ordered, batch_id, unit_price_inr, synthetic_record)
-            VALUES (?, ?, ?, ?, ?, 72.0, 1)""",
-            (f"OI-{oid}", oid, pid, qty, bid),
+            VALUES (?, ?, ?, ?, ?, ?, 1)""",
+            (f"OI-{oid}", oid, pid, qty, bid, price_map.get(pid, 72.0)),
         )
         conn.execute(
             """INSERT OR IGNORE INTO deliveries

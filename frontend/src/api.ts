@@ -27,10 +27,12 @@ export interface Customer360 {
     sales_channel: string;
     product_id: string;
     quantity_ordered: number;
+    unit_price_inr?: number;
     batch_id: string;
     delivery_status: string;
     route_id: string;
     rider_id: string;
+    pod_timestamp_ist?: string;
   }>;
   prior_cases: Array<{
     case_id: string;
@@ -42,6 +44,18 @@ export interface Customer360 {
     language_code: string | null;
     recommendation: string | null;
   }>;
+  wallet_credits?: Array<{
+    remedy_id: string;
+    case_id: string;
+    order_id: string;
+    remedy_type: string;
+    amount_inr: number;
+    status: string;
+    policy_clause: string;
+    reason: string;
+    created_at_utc: string;
+  }>;
+  simulated_wallet_balance_inr?: number;
 }
 
 export interface CaseSummary {
@@ -136,6 +150,35 @@ export interface AgentRunTrace {
   created_at_utc: string;
 }
 
+export interface ThinkingStep {
+  step_id: string;
+  label: string;
+  status: "running" | "done";
+  detail: string;
+  tools: string[];
+  latency_ms: number;
+}
+
+export interface SimulatedRemedy {
+  executed: boolean;
+  simulated: boolean;
+  remedy_id: string;
+  remedy_type: string;
+  amount_inr: number;
+  currency: string;
+  status: string;
+  policy_clause: string;
+  reason: string;
+}
+
+export interface PolicyKbArticle {
+  kb_id: string;
+  title: string;
+  categories: string[];
+  summary: string;
+  max_auto_credit_inr?: number;
+}
+
 export interface AgentTraceResponse {
   case_id: string;
   runs: AgentRunTrace[];
@@ -148,6 +191,7 @@ export interface AgentTraceResponse {
     snapshot_hash: string;
     retrieved_at_utc: string;
   }>;
+  simulated_remedies?: Array<Record<string, unknown>>;
 }
 
 export interface RuntimeMetricsResponse {
@@ -165,6 +209,7 @@ export interface RuntimeMetricsResponse {
     sessions: number;
     agent_runs: number;
     qa_conclusions: number;
+    simulated_remedies?: number;
   };
 }
 
@@ -200,6 +245,7 @@ export const api = {
       preferred_language: string;
       product_id: string;
       quantity: number;
+      delivery_status?: string;
     }
   ) =>
     req<Record<string, unknown>>("/api/v1/customers", session, {
@@ -389,8 +435,78 @@ export const api = {
       trends: Array<{ day: string; exposure: number; unique_cases: number; rate_per_1000: number }>;
       note: string;
     }>("/api/v1/ops/metrics", session),
+  customerChatStream: async (
+    session: RoleSession,
+    payload: {
+      customer_id: string;
+      message: string;
+      session_id?: string;
+      order_id?: string;
+      has_attachment?: boolean;
+      image_base64?: string;
+      pace_ms?: number;
+    },
+    onStep: (step: ThinkingStep) => void
+  ): Promise<Record<string, unknown>> => {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "X-Role": session.role,
+      "X-Actor-Id": session.actorId,
+    };
+    if (session.role === "customer" && session.customerId) {
+      headers["X-Customer-Id"] = session.customerId;
+    }
+    if (session.geminiKey) {
+      headers["X-Gemini-Key"] = session.geminiKey;
+    }
+    const res = await fetch("/api/v1/customer/chat/stream", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || `HTTP ${res.status}`);
+    }
+    if (!res.body) {
+      throw new Error("Streaming response unavailable.");
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalPayload: Record<string, unknown> | null = null;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const parsed = JSON.parse(trimmed) as { type: string; payload?: Record<string, unknown> } & ThinkingStep;
+        if (parsed.type === "step") {
+          onStep(parsed);
+        } else if (parsed.type === "result" && parsed.payload) {
+          finalPayload = parsed.payload;
+        }
+      }
+    }
+    if (buffer.trim()) {
+      const parsed = JSON.parse(buffer.trim()) as { type: string; payload?: Record<string, unknown> } & ThinkingStep;
+      if (parsed.type === "step") onStep(parsed);
+      if (parsed.type === "result" && parsed.payload) finalPayload = parsed.payload;
+    }
+    if (!finalPayload) {
+      throw new Error("Chat stream closed without returning a final payload.");
+    }
+    return finalPayload;
+  },
   listPolicyVersions: (session: RoleSession) =>
     req<Array<Record<string, unknown>>>("/api/v1/policy/versions", session),
+  getPolicyKb: (session: RoleSession) =>
+    req<{ kb_articles: PolicyKbArticle[]; demo_only: boolean }>("/api/v1/policy/kb", session),
   getRuntimeMetrics: (session: RoleSession) =>
     req<RuntimeMetricsResponse>("/api/v1/metrics/runtime", session),
   getBenchmarkRuns: (session: RoleSession) =>

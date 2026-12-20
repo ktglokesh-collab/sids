@@ -8,8 +8,10 @@ import {
   ChatSessionSummary,
   Customer360,
   CustomerAccount,
+  PolicyKbArticle,
   RoleSession,
   RuntimeMetricsResponse,
+  ThinkingStep,
 } from "./api";
 import { SidsFarmLogo } from "./components/SidsFarmBrand";
 import { Modal } from "./components/ui";
@@ -51,6 +53,7 @@ export default function App() {
   const [chatHistory, setChatHistory] = useState<
     Array<{ who: "user" | "bot"; text: string; image?: string; meta?: Record<string, unknown>; error?: boolean }>
   >([]);
+  const [thinkingSteps, setThinkingSteps] = useState<ThinkingStep[]>([]);
   const [offlineError, setOfflineError] = useState<string | null>(null);
 
   // Agent CRM state
@@ -92,6 +95,7 @@ export default function App() {
   const [qaCases, setQaCases] = useState<Array<Record<string, unknown>>>([]);
   const [capas, setCapas] = useState<Array<Record<string, unknown>>>([]);
   const [policyVersions, setPolicyVersions] = useState<Array<Record<string, unknown>>>([]);
+  const [policyKb, setPolicyKb] = useState<PolicyKbArticle[]>([]);
   const [runtimeMetrics, setRuntimeMetrics] = useState<RuntimeMetricsResponse | null>(null);
   const [benchmarkReport, setBenchmarkReport] = useState<Record<string, unknown> | null>(null);
 
@@ -227,12 +231,13 @@ export default function App() {
   }
 
   async function loadOpsCommand() {
-    const [m, incs, qaQ, cp, pvs, rtm, bench] = await Promise.all([
+    const [m, incs, qaQ, cp, pvs, pkb, rtm, bench] = await Promise.all([
       api.getOpsMetrics(session),
       api.listIncidentsV3(session),
       api.getQueue(session, { qa_only: true, limit: 60 }),
       api.listCapa(session),
       api.listPolicyVersions(session).catch(() => []),
+      api.getPolicyKb(session).catch(() => ({ kb_articles: [], demo_only: true })),
       api.getRuntimeMetrics(session).catch(() => null),
       api.getBenchmarkRuns(session).catch(() => null),
     ]);
@@ -241,6 +246,7 @@ export default function App() {
     setQaCases(qaQ.items);
     setCapas(cp);
     setPolicyVersions(pvs);
+    setPolicyKb(pkb.kb_articles || []);
     setRuntimeMetrics(rtm);
     setBenchmarkReport(bench);
   }
@@ -294,22 +300,82 @@ export default function App() {
     }
   }
 
+  async function handleStartScenario(targetCustomerId: string, presetMessage: string) {
+    setBusy(true);
+    try {
+      let chosenCustId = targetCustomerId;
+      let orderRefText = "ORD-DEMO-CLEAN-2";
+      if (targetCustomerId === "CUST-DEMO-CLEAN") {
+        const cleanCheck = await api.getCustomer360(
+          { role: "customer", actorId: "CUST-DEMO-CLEAN", customerId: "CUST-DEMO-CLEAN" },
+          "CUST-DEMO-CLEAN"
+        );
+        if (cleanCheck.prior_cases.length > 0 || (cleanCheck.wallet_credits?.length || 0) > 0) {
+          const fresh = await api.createCustomer(session, {
+            display_name: `Meera Demo (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`,
+            city: "Bengaluru",
+            area: "Koramangala",
+            preferred_language: "en",
+            product_id: "MILK_A2_1L",
+            quantity: 2,
+            delivery_status: "NOT_DELIVERED",
+          });
+          chosenCustId = String(fresh.customer_id);
+          orderRefText = String(fresh.initial_order_id);
+          await loadCustomers();
+        }
+      }
+      const targetSess: RoleSession = {
+        role: "customer",
+        actorId: chosenCustId,
+        customerId: chosenCustId,
+        geminiKey: geminiKey || undefined,
+      };
+      const created = await api.createSession(targetSess, chosenCustId, "Demo Refund Conversation");
+      localStorage.setItem(`resolveiq_session_${chosenCustId}`, created.session_id);
+      localStorage.setItem("resolveiq_active_customer", chosenCustId);
+      setChatHistory([]);
+      setActiveSessionId(created.session_id);
+      setActiveCustId(chosenCustId);
+      setSelectedOrderId(orderRefText);
+      setChatMsg(presetMessage.replace("ORD-DEMO-CLEAN-2", orderRefText));
+    } catch (err) {
+      setToast({ tone: "err", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleSendChat(e: React.FormEvent, imageBase64?: string) {
     e.preventDefault();
     if (!chatMsg.trim()) return;
     setBusy(true);
     setOfflineError(null);
+    setThinkingSteps([]);
     const userText = chatMsg;
     setChatHistory((prev) => [...prev, { who: "user", text: userText, image: imageBase64 }]);
     try {
-      const res = await api.customerChat(session, {
-        customer_id: activeCustId,
-        message: userText,
-        session_id: activeSessionId || undefined,
-        order_id: selectedOrderId || undefined,
-        has_attachment: Boolean(imageBase64),
-        image_base64: imageBase64,
-      });
+      const res = await api.customerChatStream(
+        session,
+        {
+          customer_id: activeCustId,
+          message: userText,
+          session_id: activeSessionId || undefined,
+          order_id: selectedOrderId || undefined,
+          has_attachment: Boolean(imageBase64),
+          image_base64: imageBase64,
+          pace_ms: 220,
+        },
+        (step) => {
+          setThinkingSteps((prev) => {
+            const idx = prev.findIndex((s) => s.step_id === step.step_id);
+            if (idx === -1) return [...prev, step];
+            const next = [...prev];
+            next[idx] = step;
+            return next;
+          });
+        }
+      );
       const resolvedSessId = res.session_id ? String(res.session_id) : activeSessionId;
       if (resolvedSessId) {
         setActiveSessionId(resolvedSessId);
@@ -327,6 +393,7 @@ export default function App() {
       setOfflineError(msg);
       setChatHistory((prev) => [...prev, { who: "bot", text: `Could not send: ${msg}`, error: true }]);
     } finally {
+      setThinkingSteps([]);
       setBusy(false);
     }
   }
@@ -507,12 +574,14 @@ export default function App() {
             activeSessionId={activeSessionId}
             onSelectSession={handleSelectSession}
             chatHistory={chatHistory}
+            thinkingSteps={thinkingSteps}
             chatMsg={chatMsg}
             setChatMsg={setChatMsg}
             selectedOrderId={selectedOrderId}
             setSelectedOrderId={setSelectedOrderId}
             onSendChat={handleSendChat}
             onNewConversation={handleNewConversation}
+            onStartScenario={handleStartScenario}
             onRequestHandoff={handleRequestHandoff}
             onCreateAccount={handleCreateAccount}
             busy={busy}
@@ -551,6 +620,7 @@ export default function App() {
             qaCases={qaCases}
             capas={capas}
             policyVersions={policyVersions}
+            policyKb={policyKb}
             runtimeMetrics={runtimeMetrics}
             benchmarkReport={benchmarkReport}
             onAssignIncident={async (incId, ownerId) => {

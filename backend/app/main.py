@@ -76,6 +76,7 @@ class CreateCustomerRequest(BaseModel):
     preferred_language: str = "en"
     product_id: str = "MILK_COW_1L"
     quantity: int = 2
+    delivery_status: str = "DELIVERED"
 
 
 class CustomerChatRequest(BaseModel):
@@ -869,7 +870,11 @@ def create_app(db_path=DEFAULT_DB_PATH) -> FastAPI:
                    (SELECT COUNT(*) FROM orders o WHERE o.customer_id = cu.customer_id) AS order_count,
                    (SELECT COUNT(*) FROM cases c WHERE c.customer_id = cu.customer_id) AS case_count
             FROM customers cu
-            ORDER BY CASE WHEN cu.customer_id LIKE 'CUST-DEMO-%' THEN 0 ELSE 1 END, cu.customer_id
+            ORDER BY CASE
+                WHEN cu.customer_id LIKE 'CUST-DEMO-%' THEN 0
+                WHEN cu.customer_id LIKE 'CUST-NEW-%' THEN 1
+                ELSE 2
+            END, cu.customer_id DESC
             LIMIT ?
             """,
             (limit,),
@@ -905,17 +910,19 @@ def create_app(db_path=DEFAULT_DB_PATH) -> FastAPI:
             VALUES (?, ?, ?, 'sid_app', ?, ?, 'FULFILLED', ?, 'INR', 1)""",
             (oid, cid, req.city, now_ist, today, f"INV-{ts}"),
         )
+        unit_price = {"MILK_A2_1L": 95.0, "MILK_BUFFALO_1L": 84.0, "PANEER_200G": 110.0}.get(req.product_id, 72.0)
+        dlv_status = "NOT_DELIVERED" if req.delivery_status == "NOT_DELIVERED" else "DELIVERED"
         conn.execute(
             """INSERT INTO order_items
             (order_item_id, order_id, product_id, quantity_ordered, batch_id, unit_price_inr, synthetic_record)
-            VALUES (?, ?, ?, ?, 'BAT-0001', 72.0, 1)""",
-            (f"OI-{ts}", oid, req.product_id, req.quantity),
+            VALUES (?, ?, ?, ?, 'BAT-0001', ?, 1)""",
+            (f"OI-{ts}", oid, req.product_id, req.quantity, unit_price),
         )
         conn.execute(
             """INSERT INTO deliveries
             (delivery_id, order_id, city, route_id, rider_id, delivery_status, promised_window_start_ist, promised_window_end_ist, pod_timestamp_ist, proof_of_delivery_ref, synthetic_record)
-            VALUES (?, ?, ?, ?, 'RDR-HYD-01', 'DELIVERED', ?, ?, ?, ?, 1)""",
-            (f"DLV-{ts}", oid, req.city, route_id, f"{today}T05:00:00+05:30", f"{today}T07:30:00+05:30", f"{today}T06:40:00+05:30", f"POD-{oid}"),
+            VALUES (?, ?, ?, ?, 'RDR-HYD-01', ?, ?, ?, ?, ?, 1)""",
+            (f"DLV-{ts}", oid, req.city, route_id, dlv_status, f"{today}T05:00:00+05:30", f"{today}T07:30:00+05:30", f"{today}T06:40:00+05:30", f"POD-{oid}"),
         )
         record_audit_event(
             conn,
@@ -949,8 +956,8 @@ def create_app(db_path=DEFAULT_DB_PATH) -> FastAPI:
             for r in conn.execute(
                 """
                 SELECT o.order_id, o.scheduled_delivery_date, o.order_status, o.sales_channel,
-                       oi.product_id, oi.quantity_ordered, oi.batch_id,
-                       d.delivery_status, d.route_id, d.rider_id
+                       oi.product_id, oi.quantity_ordered, oi.unit_price_inr, oi.batch_id,
+                       d.delivery_status, d.route_id, d.rider_id, d.pod_timestamp_ist
                 FROM orders o
                 LEFT JOIN order_items oi ON oi.order_id = o.order_id
                 LEFT JOIN deliveries d ON d.order_id = o.order_id
@@ -977,10 +984,25 @@ def create_app(db_path=DEFAULT_DB_PATH) -> FastAPI:
                 (customer_id,),
             ).fetchall()
         ]
+        wallet_credits = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT remedy_id, case_id, order_id, remedy_type, amount_inr, status, policy_clause, reason, created_at_utc
+                FROM simulated_remedies
+                WHERE customer_id = ?
+                ORDER BY created_at_utc DESC
+                """,
+                (customer_id,),
+            ).fetchall()
+        ]
+        wallet_balance = round(sum(float(w.get("amount_inr") or 0.0) for w in wallet_credits), 2)
         return {
             "customer": dict(cust),
             "orders": orders,
             "prior_cases": prior_cases,
+            "wallet_credits": wallet_credits,
+            "simulated_wallet_balance_inr": wallet_balance,
         }
 
     @app.post("/api/v1/customer/chat")

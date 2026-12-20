@@ -188,6 +188,19 @@ def run_migrations(conn: sqlite3.Connection) -> None:
             created_at_utc TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS simulated_remedies (
+            remedy_id TEXT PRIMARY KEY,
+            case_id TEXT NOT NULL,
+            customer_id TEXT NOT NULL,
+            order_id TEXT NOT NULL,
+            remedy_type TEXT NOT NULL,
+            amount_inr REAL NOT NULL DEFAULT 0.0,
+            status TEXT NOT NULL,
+            policy_clause TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            created_at_utc TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS ix_cases_queue_v3
             ON cases(status, urgency, updated_at_ist DESC);
         CREATE INDEX IF NOT EXISTS ix_interactions_case_seq

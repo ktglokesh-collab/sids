@@ -461,6 +461,17 @@ export function AgentConsole({
                       Disposition: <span className="font-semibold text-[#070608]">{agentTrace.runs[0].final_disposition}</span>
                     </span>
                   </div>
+                  {agentTrace.simulated_remedies && agentTrace.simulated_remedies.length > 0 && (
+                    <div className="rounded-2xl border border-[#0F3D24]/20 bg-[#D8EDE2]/75 px-3.5 py-2.5 text-xs text-[#0F3D24]">
+                      <div className="font-bold">
+                        Simulated Wallet Credit Issued: ₹{Number(agentTrace.simulated_remedies[0].amount_inr || 0).toFixed(0)}{" "}
+                        ({String(agentTrace.simulated_remedies[0].remedy_id)})
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[#0F3D24]/85">
+                        {String(agentTrace.simulated_remedies[0].policy_clause)} · {String(agentTrace.simulated_remedies[0].reason)}
+                      </div>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     {agentTrace.runs[0].steps.map((st, idx) => (
                       <div key={idx} className="rounded-2xl border border-[#EFECE6] bg-[#FAF9F7]/70 p-3 text-xs">
