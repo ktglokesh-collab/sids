@@ -283,6 +283,57 @@ export function AgentConsole({
               </button>
             </div>
 
+            {/* Staff-Only Plain-English History & Pattern Interpretation */}
+            {agentTrace?.interpretation && (() => {
+              const interp = agentTrace.interpretation;
+              return (
+                <section className="rounded-3xl border-2 border-[#FBD880] bg-[#FFFDF7] p-5 shadow-[0_6px_24px_rgba(7,6,8,0.04)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 font-sf-display text-base font-bold uppercase text-[#070608]">
+                      <AlertTriangle className="h-4 w-4 text-[#070608]" />
+                      History &amp; Pattern Conclusion (Staff Only)
+                    </h3>
+                    <Badge tone={interp.severity_tone || "amber"}>
+                      {interp.routed_label}
+                    </Badge>
+                  </div>
+                  <p className="mt-2.5 text-[15px] font-bold leading-snug text-[#070608]">
+                    {interp.headline}
+                  </p>
+                  <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div className="rounded-2xl bg-white p-3.5 ring-1 ring-[#EFECE6]">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#6A616B]">
+                        Customer&apos;s Past History
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#070608]">
+                        {interp.personal_history_note}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3.5 ring-1 ring-[#EFECE6]">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#6A616B]">
+                        Neighborhood / Route Check
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#070608]">
+                        {interp.area_pattern_note}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3.5 ring-1 ring-[#EFECE6]">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#6A616B]">
+                        Order &amp; Morning Drop
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#070608]">
+                        {interp.order_delivery_note}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 rounded-2xl bg-[#F5EEE7] px-3.5 py-2.5 text-xs text-[#070608]">
+                    <span className="font-bold">Recommended Action: </span>
+                    {interp.recommended_next_step}
+                  </div>
+                </section>
+              );
+            })()}
+
             {/* 1. Customer Claim (Warm Sand Surface #F5EEE7) */}
             <section className="rounded-3xl bg-[#F5EEE7] p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -478,14 +529,14 @@ export function AgentConsole({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Activity className="h-3.5 w-3.5 text-[#0F3D24]" />
-                            <span className="font-mono font-bold text-[#070608]">{idx + 1}. {st.step}</span>
+                            <span className="font-bold text-[#070608]">{idx + 1}. {st.title || st.step}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-[#6A616B]">{st.latency_ms} ms</span>
                             <Badge tone="emerald">{st.status}</Badge>
                           </div>
                         </div>
-                        <p className="mt-1.5 text-[#4A404B]">{st.summary}</p>
+                        <p className="mt-1.5 text-[#4A404B]">{st.plain_summary || st.summary}</p>
                         {st.tools?.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {st.tools.map((t) => (

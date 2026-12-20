@@ -463,19 +463,19 @@ export function CustomerPortal({
                               )}
                               {provider && (
                                 <span className="rounded-full bg-[#F5EEE7] px-2 py-0.5 text-[10px] font-semibold text-[#4A404B]">
-                                  {provider.startsWith("gemini") ? "Gemini LLM" : "Policy Concierge"}
+                                  {provider.startsWith("gemini") ? "Gemini Care Helper" : "Care Helper"}
                                 </span>
                               )}
                               {Boolean((m.meta.understanding as Record<string, unknown> | undefined)?.food_safety_cue) && (
                                 <span className="inline-flex items-center gap-1 font-semibold text-rose-700">
-                                  <ShieldAlert className="h-3.5 w-3.5" /> QA Priority
+                                  <ShieldAlert className="h-3.5 w-3.5" /> Priority Quality Check
                                 </span>
                               )}
                             </div>
                             {steps.length > 0 && (
                               <details className="group rounded-xl bg-[#FAF9F7] px-2.5 py-1.5 text-[11px]">
                                 <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-[#4A404B]">
-                                  <span>Checked {steps.length} live data sources &amp; policies</span>
+                                  <span>See what we checked ({steps.length} steps)</span>
                                   <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
                                 </summary>
                                 <div className="mt-2 space-y-1.5 border-t border-[#EFECE6] pt-1.5">
@@ -503,10 +503,10 @@ export function CustomerPortal({
                   <div className="w-full max-w-[92%] rounded-2xl border border-[#E5E2DC] bg-white p-3.5 text-xs shadow-[0_4px_16px_rgba(7,6,8,0.06)]">
                     <div className="flex items-center gap-2 font-bold text-[#070608]">
                       <Loader2 className="h-4 w-4 animate-spin text-[#78AFBF]" />
-                      ResolveIQ Care Agent checking live records...
+                      Checking your order &amp; account...
                     </div>
                     {thinkingSteps.length === 0 ? (
-                      <div className="mt-2 text-[#6A616B]">Connecting to customer history &amp; policy engine...</div>
+                      <div className="mt-2 text-[#6A616B]">Looking up your details...</div>
                     ) : (
                       <div className="mt-2.5 space-y-2">
                         {thinkingSteps.map((st) => (

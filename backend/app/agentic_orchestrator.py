@@ -28,7 +28,12 @@ from .db import (
 )
 from .models import ClassifierPayload, InteractionIngestRequest
 from .observability import log_event
-from .pattern_engine import analyze_patterns
+from .pattern_engine import (
+    analyze_patterns,
+    build_staff_interpretation,
+    humanize_delivery_status,
+    humanize_product_name,
+)
 from .policy_engine import evaluate_policy
 from .policy_kb import select_relevant_kb_clauses
 from .recommendation_service import build_recommendation
@@ -249,9 +254,9 @@ def iter_autonomous_intake_pipeline(
     # ------------------------------------------------------------------
     yield _emit(_step_event(
         "session_history",
-        "Pulling older ticket history",
+        "Looking up your past requests",
         "running",
-        f"Loading account profile & past tickets for {cust['display_name']}...",
+        "Checking your account details and earlier conversations...",
         ["customers_360", "ensure_session"],
     ))
     if pace_ms > 0:
@@ -353,16 +358,18 @@ def iter_autonomous_intake_pipeline(
     lat1 = (time.perf_counter() - t1) * 1000
     steps_trace.append({
         "step": "1_INTAKE_AND_SESSION",
+        "title": "Pulled customer ticket history",
         "status": "COMPLETED",
         "latency_ms": round(lat1, 1),
         "tools": ["ingest_interaction", "ensure_session"] + (["process_and_store_image"] if stored_attachment else []),
         "summary": f"Session {sid} -> Case {cid} (contact #{contact_seq}, repeat={is_repeat}, prior_cases={prior_total_preview})",
+        "plain_summary": f"Checked {cust['display_name']}'s history: found {prior_total_preview} past ticket(s) (Contact #{contact_seq} on this case).",
     })
     yield _emit(_step_event(
         "session_history",
-        "Pulling older ticket history",
+        "Looking up your past requests",
         "done",
-        f"Pulled {prior_total_preview} prior ticket(s) on {cust['display_name']} · Case {cid} (#{contact_seq})",
+        "Reviewed your account and recent support conversations",
         ["customers_360", "ensure_session"],
         lat1,
     ))
@@ -372,9 +379,9 @@ def iter_autonomous_intake_pipeline(
     # ------------------------------------------------------------------
     yield _emit(_step_event(
         "understanding",
-        "Understanding message & intent",
+        "Understanding your concern",
         "running",
-        "Detecting language, dairy category & food-safety signals...",
+        "Reading your message so we check the right details...",
         ["ai_gateway"],
     ))
     if pace_ms > 0:
@@ -402,18 +409,21 @@ def iter_autonomous_intake_pipeline(
         ),
     )
     lat2 = (time.perf_counter() - t2) * 1000
+    cat_readable = understanding.category.replace("_", " ").lower()
     steps_trace.append({
         "step": "2_MULTILINGUAL_UNDERSTANDING",
+        "title": "Read and classified customer wording",
         "status": "COMPLETED",
         "latency_ms": round(lat2, 1),
         "tools": [f"ai_gateway:{understanding.model_provider}"],
         "summary": f"lang={understanding.language_code}, cat={understanding.category}, urgency={understanding.urgency}, safety_cue={understanding.food_safety_cue}",
+        "plain_summary": f"Identified {cat_readable} ({understanding.language_code}) · Priority: {'Urgent Safety' if understanding.food_safety_cue else understanding.urgency_tier}.",
     })
     yield _emit(_step_event(
         "understanding",
-        "Understanding message & intent",
+        "Understanding your concern",
         "done",
-        f"Detected {understanding.language_code} · {understanding.category.replace('_', ' ')} ({understanding.urgency_tier})",
+        f"Got it — checking details around your {cat_readable} concern",
         [f"ai_gateway:{understanding.model_provider}"],
         lat2,
     ))
@@ -423,9 +433,9 @@ def iter_autonomous_intake_pipeline(
     # ------------------------------------------------------------------
     yield _emit(_step_event(
         "current_order",
-        "Checking current order & delivery log",
+        "Checking your current order & delivery",
         "running",
-        f"Querying OMS, Dispatch, Batch QA & Delivery status for {order_ref or 'customer orders'}...",
+        "Looking up today's order items, batch details, and morning delivery update...",
         ["OrderLookupPort", "DeliveryLookupPort", "BatchTraceabilityPort"],
     ))
     if pace_ms > 0:
@@ -437,14 +447,18 @@ def iter_autonomous_intake_pipeline(
     adapter = SyntheticDemoAdapter(conn)
     snapshot_refs = _persist_source_snapshots(conn, cid, adapter, context)
     order_amount_inr = _compute_order_amount_inr(conn, context.order_id)
+    readable_product = humanize_product_name(context.product_id, context.product_name)
+    readable_delivery = humanize_delivery_status(context.delivery_status)
     order_summary = {
         "order_id": context.order_id,
         "scheduled_delivery_date": context.order_date,
         "product_id": context.product_id,
         "product_name": context.product_name,
+        "readable_product": readable_product,
         "quantity": context.quantity_ordered,
         "amount_inr": order_amount_inr,
         "delivery_status": context.delivery_status,
+        "readable_delivery_status": readable_delivery,
         "pod_timestamp_ist": context.pod_timestamp_ist,
         "batch_id": context.batch_id,
         "batch_qa_status": context.batch_qa_status,
@@ -454,20 +468,25 @@ def iter_autonomous_intake_pipeline(
     lat3 = (time.perf_counter() - t3) * 1000
     steps_trace.append({
         "step": "3_CONTEXT_PORT_LOOKUPS",
+        "title": "Checked current order, batch, and rider drop",
         "status": "COMPLETED",
         "latency_ms": round(lat3, 1),
         "tools": ["CustomerLookupPort", "OrderLookupPort", "DispatchLookupPort", "BatchTraceabilityPort", "DeliveryLookupPort"],
         "summary": f"match={context.match_status} ({context.match_method}), order={context.order_id}, delivery={context.delivery_status}, snapshots={len(snapshot_refs)}",
+        "plain_summary": (
+            f"Verified Order {context.order_id} ({readable_product} × {context.quantity_ordered or 1}, ₹{order_amount_inr:.0f}) — morning status: {readable_delivery}."
+            if context.order_id
+            else "Could not verify an exact order record from this message yet."
+        ),
     })
     yield _emit(_step_event(
         "current_order",
-        "Checking current order & delivery log",
+        "Checking your current order & delivery",
         "done",
         (
-            f"Checked {context.order_id}: {context.product_name or context.product_id or 'Order'} × {context.quantity_ordered or 1} "
-            f"(₹{order_amount_inr:.0f}) · Delivery: {context.delivery_status or 'N/A'} · Batch {context.batch_id or 'N/A'}"
+            f"Checked {readable_product} ({context.order_id}) · Morning status: {readable_delivery}"
             if context.order_id
-            else f"Context status: {context.match_status} (no matching order linked)"
+            else "Checked your recent order records"
         ),
         ["OrderLookupPort", "DeliveryLookupPort", "BatchTraceabilityPort"],
         lat3,
@@ -478,9 +497,9 @@ def iter_autonomous_intake_pipeline(
     # ------------------------------------------------------------------
     yield _emit(_step_event(
         "policy_check",
-        "Checking Sid's Farm policies & area peers",
+        "Reviewing Sid's Farm care rules",
         "running",
-        f"Evaluating effective-dated demo policies (PV-DEMO-V1) & {cust['area'] or cust['city']} peers...",
+        "Seeing the quickest and fairest way we can make this right for you...",
         ["evaluate_policy", "analyze_patterns", "PolicySourcePort"],
     ))
     if pace_ms > 0:
@@ -511,16 +530,21 @@ def iter_autonomous_intake_pipeline(
     lat4 = (time.perf_counter() - t4) * 1000
     steps_trace.append({
         "step": "4_PATTERN_AND_EXPOSURE_RADAR",
+        "title": "Compared customer history & area neighbors",
         "status": "COMPLETED",
         "latency_ms": round(lat4, 1),
         "tools": ["analyze_patterns", "select_relevant_kb_clauses"],
         "summary": f"verdict={pattern.pattern_verdict}, peers={pattern.area_other_customer_same_category_count}, kb={[k['kb_id'] for k in kb_clauses]}",
+        "plain_summary": (
+            f"Found {pattern.customer_same_category_count} prior similar ticket(s) for this customer and "
+            f"{pattern.area_other_customer_same_category_count} other customer(s) in {pattern.area} with the same issue."
+        ),
     })
     yield _emit(_step_event(
         "policy_check",
-        "Checking Sid's Farm policies & area peers",
+        "Reviewing Sid's Farm care rules",
         "done",
-        f"Checked Policy {policy.policy_id} & {', '.join(k['kb_id'] for k in kb_clauses[:2])} · {pattern.area} peers: {pattern.area_other_customer_same_category_count} · Pattern: {pattern.pattern_verdict}",
+        "Checked Sid's Farm delivery & freshness care guidelines",
         ["evaluate_policy", "analyze_patterns", "PolicySourcePort"],
         lat4,
     ))
@@ -530,13 +554,9 @@ def iter_autonomous_intake_pipeline(
     # ------------------------------------------------------------------
     yield _emit(_step_event(
         "remedy_and_llm",
-        "Evaluating remedy & drafting AI response",
+        "Preparing your reply",
         "running",
-        (
-            "Checking wallet credit eligibility & generating Gemini 2.5 Flash reply..."
-            if (gemini_key)
-            else "Checking wallet credit eligibility & synthesizing policy-grounded response..."
-        ),
+        "Putting together your update and resolution now...",
         ["simulated_wallet_credit" if not understanding.food_safety_cue else "qa_escalation", "generate_concierge_response"],
     ))
     if pace_ms > 0:
@@ -624,9 +644,22 @@ def iter_autonomous_intake_pipeline(
         (cid, bot_reply, understanding.language_code, send_status, reply_provider, now_iso),
     )
 
+    staff_interpretation = build_staff_interpretation(
+        pattern=pattern,
+        category=understanding.category,
+        delivery_status=context.delivery_status,
+        product_label=readable_product,
+        order_id=context.order_id,
+        batch_id=context.batch_id,
+        has_food_safety=understanding.food_safety_cue,
+        has_missing_photo=has_missing_photo,
+        simulated_remedy=simulated_remedy,
+    )
+
     lat5 = (time.perf_counter() - t5) * 1000
     steps_trace.append({
         "step": "5_POLICY_AND_AUTONOMY_ROUTING",
+        "title": "Decided routing & drafted response",
         "status": "COMPLETED",
         "latency_ms": round(lat5, 1),
         "tools": [
@@ -640,16 +673,25 @@ def iter_autonomous_intake_pipeline(
             if simulated_remedy
             else f"tier={autonomy_tier}, policy_outcome={policy.outcome}, status={final_status}"
         ),
+        "plain_summary": staff_interpretation["headline"],
     })
 
     remedy_step_detail = (
-        f"Credited ₹{simulated_remedy['amount_inr']:.0f} to Demo Wallet ({simulated_remedy['remedy_id']}) · Drafted via {reply_provider}"
+        f"Credited ₹{simulated_remedy['amount_inr']:.0f} to your Sid's Farm wallet"
         if simulated_remedy
-        else f"Disposition: {final_status} ({autonomy_tier}) · Reply via {reply_provider}"
+        else (
+            "Shared with our Quality team for immediate review"
+            if (understanding.food_safety_cue or pattern.escalation_target == "QA_REVIEWER")
+            else (
+                "Sent to our delivery operations team to sort out"
+                if pattern.escalation_target == "OPS_MANAGER"
+                else "Ready for you below"
+            )
+        )
     )
     yield _emit(_step_event(
         "remedy_and_llm",
-        "Evaluating remedy & drafting AI response",
+        "Preparing your reply",
         "done",
         remedy_step_detail,
         ["evaluate_policy", reply_provider],
@@ -662,10 +704,20 @@ def iter_autonomous_intake_pipeline(
         """
         INSERT INTO agent_runs (
             run_id, case_id, ticket_id, autonomy_tier, final_disposition,
-            total_latency_ms, steps_json, created_at_utc
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            total_latency_ms, steps_json, interpretation_json, created_at_utc
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (run_id, cid, tid, autonomy_tier, final_status, total_ms, json.dumps(steps_trace), now_iso),
+        (
+            run_id,
+            cid,
+            tid,
+            autonomy_tier,
+            final_status,
+            total_ms,
+            json.dumps(steps_trace, ensure_ascii=False),
+            json.dumps(staff_interpretation, ensure_ascii=False),
+            now_iso,
+        ),
     )
 
     reply_meta = {
@@ -677,9 +729,7 @@ def iter_autonomous_intake_pipeline(
         "reply_provider": reply_provider,
         "simulated_remedy": simulated_remedy,
         "thinking_steps": thinking_log,
-        "understanding": understanding.model_dump(),
-        "pattern": pattern.model_dump(),
-        "kb_clauses": [k["kb_id"] for k in kb_clauses],
+        "understanding": {"food_safety_cue": understanding.food_safety_cue},
     }
     conn.execute(
         """

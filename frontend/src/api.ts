@@ -133,10 +133,26 @@ export interface ChatSessionMessage {
 
 export interface AgentRunStep {
   step: string;
+  title?: string;
   status: string;
   latency_ms: number;
   tools: string[];
   summary: string;
+  plain_summary?: string;
+}
+
+export interface StaffInterpretation {
+  headline: string;
+  personal_history_note: string;
+  area_pattern_note: string;
+  order_delivery_note: string;
+  recommended_next_step: string;
+  routed_label: string;
+  severity_tone: "rose" | "amber" | "emerald" | "sky" | "neutral";
+  customer_same_category_count: number;
+  customer_total_complaints: number;
+  area_peer_count: number;
+  batch_related_cases: number;
 }
 
 export interface AgentRunTrace {
@@ -147,6 +163,7 @@ export interface AgentRunTrace {
   final_disposition: string;
   total_latency_ms: number;
   steps: AgentRunStep[];
+  interpretation?: StaffInterpretation | null;
   created_at_utc: string;
 }
 
@@ -181,6 +198,7 @@ export interface PolicyKbArticle {
 
 export interface AgentTraceResponse {
   case_id: string;
+  interpretation?: StaffInterpretation | null;
   runs: AgentRunTrace[];
   source_snapshots: Array<{
     entity_type: string;

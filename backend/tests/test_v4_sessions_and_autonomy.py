@@ -243,3 +243,45 @@ def test_clean_account_simulated_wallet_refund_and_streaming(tmp_path: Path):
         )
         assert r_trace.status_code == 200
         assert len(r_trace.json()["simulated_remedies"]) == 1
+        assert r_trace.json()["interpretation"]["routed_label"] == "Auto-Credited (Demo Wallet)"
+
+        # 4. Customer stream for repeat-history/area account hides peer & internal policy verdicts,
+        #    while Support Agent trace reveals plain-English interpretation ("repeated 2 time(s)", neighbors)
+        area_headers = {
+            "X-Role": "customer",
+            "X-Actor-Id": "CUST-DEMO-AREA",
+            "X-Customer-Id": "CUST-DEMO-AREA",
+        }
+        r_area = client.post(
+            "/api/v1/customer/chat/stream",
+            headers=area_headers,
+            json={
+                "customer_id": "CUST-DEMO-AREA",
+                "message": "Aaj subah doodh nahi aaya, missed delivery.",
+                "pace_ms": 0,
+            },
+        )
+        assert r_area.status_code == 200
+        area_events = [json_mod.loads(line) for line in r_area.text.splitlines() if line.strip()]
+        area_result = [e["payload"] for e in area_events if e["type"] == "result"][0]
+        step_details_text = " ".join(e["detail"] for e in area_events if e["type"] == "step")
+        assert "neighbors" not in area_result["bot_reply"].lower()
+        assert "area_logistics_issue" not in step_details_text.lower()
+        assert "peers:" not in step_details_text.lower()
+
+        # Reloaded customer session messages also stay clean (no pattern or peer notes leaked)
+        r_sess = client.get(f"/api/v1/sessions/{area_result['session_id']}", headers=area_headers)
+        assert r_sess.status_code == 200
+        bot_msg = r_sess.json()["messages"][-1]
+        assert "pattern" not in bot_msg["meta"]
+
+        # Staff agent trace clearly explains repeat history & area pattern in plain English
+        r_area_trace = client.get(
+            f"/api/v1/cases/{area_result['case_id']}/agent-trace",
+            headers={"X-Role": "agent", "X-Actor-Id": "agent-1"},
+        )
+        assert r_area_trace.status_code == 200
+        interp = r_area_trace.json()["interpretation"]
+        assert "repeated" in interp["headline"].lower()
+        assert "madhapur" in interp["area_pattern_note"].lower()
+        assert interp["routed_label"] == "Raised to Operations"

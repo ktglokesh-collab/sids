@@ -185,6 +185,7 @@ def run_migrations(conn: sqlite3.Connection) -> None:
             final_disposition TEXT NOT NULL,
             total_latency_ms INTEGER NOT NULL,
             steps_json TEXT NOT NULL,
+            interpretation_json TEXT,
             created_at_utc TEXT NOT NULL
         );
 
@@ -223,6 +224,8 @@ def run_migrations(conn: sqlite3.Connection) -> None:
             ON agent_runs(case_id, created_at_utc DESC);
         """
     )
+
+    _add_column_if_missing(conn, "agent_runs", "interpretation_json", "TEXT")
 
     # 4. Seed baseline policy_versions (DEMO_ONLY + PUBLIC_REFERENCE_ONLY conflict note)
     now_utc = datetime.now(timezone.utc).isoformat()

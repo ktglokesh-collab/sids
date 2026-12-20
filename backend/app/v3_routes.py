@@ -909,6 +909,8 @@ def register_v3_routes(app, get_actor_dep) -> None:
     ):
         if actor.role == Role.CUSTOMER:
             raise HTTPException(status_code=403, detail="Agent execution traces are internal only.")
+        from .pattern_engine import analyze_patterns, build_staff_interpretation, humanize_product_name
+
         conn = db()
         runs = conn.execute(
             "SELECT * FROM agent_runs WHERE case_id = ? ORDER BY created_at_utc DESC",
@@ -918,15 +920,77 @@ def register_v3_routes(app, get_actor_dep) -> None:
             "SELECT entity_type, entity_id, source_system, source_label, freshness_status, snapshot_hash, retrieved_at_utc FROM source_context_snapshots WHERE case_id = ? ORDER BY snapshot_id DESC",
             (case_id,),
         ).fetchall()
-        remedies = conn.execute(
-            "SELECT * FROM simulated_remedies WHERE case_id = ? ORDER BY created_at_utc DESC",
-            (case_id,),
-        ).fetchall()
+        remedies = [
+            dict(rm)
+            for rm in conn.execute(
+                "SELECT * FROM simulated_remedies WHERE case_id = ? ORDER BY created_at_utc DESC",
+                (case_id,),
+            ).fetchall()
+        ]
+
+        stored_interp = None
+        if runs and runs[0]["interpretation_json"]:
+            try:
+                stored_interp = json.loads(runs[0]["interpretation_json"])
+            except Exception:
+                stored_interp = None
+
+        if stored_interp is None:
+            case_row = conn.execute("SELECT * FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+            if case_row:
+                u_row = conn.execute(
+                    "SELECT * FROM understanding_outputs WHERE case_id = ? ORDER BY created_at DESC LIMIT 1",
+                    (case_id,),
+                ).fetchone()
+                c_row = conn.execute(
+                    "SELECT * FROM context_snapshots WHERE case_id = ? ORDER BY retrieved_at_utc DESC LIMIT 1",
+                    (case_id,),
+                ).fetchone()
+                rec_row = conn.execute(
+                    "SELECT * FROM policy_recommendations WHERE case_id = ? ORDER BY created_at DESC LIMIT 1",
+                    (case_id,),
+                ).fetchone()
+                cat = (u_row["category"] if u_row else None) or case_row["predicted_category"] or "OTHER"
+                pat = analyze_patterns(
+                    conn,
+                    customer_id=case_row["customer_id"],
+                    category=cat,
+                    order_id=c_row["order_id"] if c_row else None,
+                    batch_id=c_row["batch_id"] if c_row else None,
+                    route_id=c_row["route_id"] if c_row else None,
+                    exclude_case_id=case_id,
+                )
+                missing_photo = False
+                if rec_row and rec_row["missing_information_json"]:
+                    missing_photo = "photo_evidence" in (json.loads(rec_row["missing_information_json"]) or [])
+                stored_interp = build_staff_interpretation(
+                    pattern=pat,
+                    category=cat,
+                    delivery_status=c_row["delivery_status"] if c_row else None,
+                    product_label=humanize_product_name(
+                        c_row["product_id"] if c_row else None,
+                        c_row["product_name"] if c_row else None,
+                    ),
+                    order_id=c_row["order_id"] if c_row else None,
+                    batch_id=c_row["batch_id"] if c_row else None,
+                    has_food_safety=bool(u_row["food_safety_cue"]) if u_row else bool(case_row["qa_escalated"]),
+                    has_missing_photo=missing_photo,
+                    simulated_remedy=({**remedies[0], "executed": True} if remedies else None),
+                )
+
         return {
             "case_id": case_id,
-            "runs": [{**dict(r), "steps": json.loads(r["steps_json"] or "[]")} for r in runs],
+            "interpretation": stored_interp,
+            "runs": [
+                {
+                    **dict(r),
+                    "steps": json.loads(r["steps_json"] or "[]"),
+                    "interpretation": json.loads(r["interpretation_json"]) if r["interpretation_json"] else None,
+                }
+                for r in runs
+            ],
             "source_snapshots": [dict(s) for s in snaps],
-            "simulated_remedies": [dict(rm) for rm in remedies],
+            "simulated_remedies": remedies,
         }
 
     @router.get("/metrics/runtime")

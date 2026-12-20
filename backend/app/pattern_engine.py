@@ -208,3 +208,167 @@ def analyze_patterns(
         autonomous_resolution=False,
         escalation_target="AGENT",
     )
+
+
+_PRODUCT_LABEL_MAP = {
+    "MILK_COW_1L": "Cow Milk (1L)",
+    "MILK_BUFFALO_1L": "Buffalo Milk (1L)",
+    "MILK_A2_1L": "A2 Cow Milk (1L)",
+    "MILK_A2_COW_1L": "A2 Cow Milk (1L)",
+    "CURD_COW_500G": "Cow Curd (500g)",
+    "PANEER_200G": "Malai Paneer (200g)",
+    "BUTTERMILK_500ML": "Buttermilk (500ml)",
+    "GHEE_500ML": "Cow Ghee (500ml)",
+    "BUTTER_100G": "Butter (100g)",
+}
+
+_DELIVERY_STATUS_MAP = {
+    "NOT_DELIVERED": "Not Delivered",
+    "DELIVERED": "Delivered",
+    "PARTIAL_DELIVERY": "Partially Delivered",
+    "DELAYED": "Delivered Late",
+}
+
+
+def humanize_product_name(product_id: Optional[str], product_name: Optional[str] = None) -> str:
+    if product_name and not ("_" in product_name and product_name.isupper()):
+        return product_name
+    if product_id and product_id in _PRODUCT_LABEL_MAP:
+        return _PRODUCT_LABEL_MAP[product_id]
+    if product_id:
+        return product_id.replace("_", " ").title()
+    return "Dairy Order"
+
+
+def humanize_delivery_status(status: Optional[str]) -> str:
+    if not status:
+        return "Status Pending"
+    return _DELIVERY_STATUS_MAP.get(status, status.replace("_", " ").title())
+
+
+def build_staff_interpretation(
+    *,
+    pattern: PatternAnalysis,
+    category: str,
+    delivery_status: Optional[str] = None,
+    product_label: str = "Dairy Order",
+    order_id: Optional[str] = None,
+    batch_id: Optional[str] = None,
+    has_food_safety: bool = False,
+    has_missing_photo: bool = False,
+    simulated_remedy: Optional[dict] = None,
+) -> dict:
+    """Build a crisp, layman-readable operational interpretation strictly for Support Agents / QA / Ops."""
+    cat_words = category.replace("_", " ").lower()
+    same_cnt = pattern.customer_same_category_count
+    total_cnt = pattern.customer_total_complaints
+    peer_cnt = pattern.area_other_customer_same_category_count
+
+    if same_cnt == 0:
+        personal_note = (
+            f"First time reporting this issue (0 prior {cat_words} complaints; "
+            f"{total_cnt} other past ticket(s) on account)."
+        )
+    else:
+        personal_note = (
+            f"Similar {cat_words} complaint repeated {same_cnt} time(s) before in this person's "
+            f"history ({total_cnt} total past tickets)."
+        )
+
+    if peer_cnt >= 2:
+        area_note = (
+            f"Area-wide pattern: {peer_cnt} other customers in {pattern.area} "
+            f"(route {pattern.route_id or 'same area'}) reported the same {cat_words} issue."
+        )
+    elif peer_cnt == 1:
+        area_note = f"1 neighbor in {pattern.area} reported a similar issue."
+    else:
+        area_note = f"Isolated case — 0 other customers in {pattern.area} reported this issue."
+
+    if order_id:
+        order_note = f"{product_label} (Order {order_id}) · Morning drop: {humanize_delivery_status(delivery_status)}"
+        if batch_id:
+            order_note += f" · Batch {batch_id}"
+    else:
+        order_note = "Order ID not confirmed yet — agent check needed."
+
+    if has_food_safety or category == "FOOD_SAFETY_CONCERN":
+        headline = (
+            f"Food-safety concern flagged — raised immediately to Quality Assurance (QA) "
+            f"regardless of customer history ({same_cnt} prior similar)."
+        )
+        next_step = "Quality Assurance (QA) Lead: inspect batch retention sample and call the customer."
+        routed_label = "Raised to QA"
+        tone = "rose"
+    elif pattern.pattern_verdict == "BATCH_QUALITY_SPIKE":
+        headline = (
+            f"Batch problem detected: {pattern.batch_related_cases} complaints linked to batch "
+            f"{batch_id or 'current'} — raised to Quality Assurance (QA)."
+        )
+        next_step = "Quality Assurance (QA) Lead: inspect batch quality logs & hold dispatch if needed."
+        routed_label = "Raised to QA"
+        tone = "rose"
+    elif pattern.pattern_verdict == "AREA_LOGISTICS_ISSUE":
+        headline = (
+            f"Same {cat_words} complaint repeated {same_cnt} time(s) in this customer's history AND "
+            f"{peer_cnt} neighbors in {pattern.area} reported the same drop issue — raised to Operations."
+        )
+        next_step = f"Operations Manager: check morning rider dispatch on {pattern.route_id or pattern.area} and approve disruption credits."
+        routed_label = "Raised to Operations"
+        tone = "amber"
+    elif pattern.pattern_verdict == "ISOLATED_ACCOUNT_TAMPER_RISK":
+        headline = (
+            f"Repeated {same_cnt} time(s) in this person's history, but 0 neighbors in {pattern.area} reported any issue — "
+            "hold auto-refund and verify delivery photo/drop."
+        )
+        next_step = "Support Agent: check proof of delivery & rider log before issuing credit."
+        routed_label = "Hold & Verify (Agent)"
+        tone = "amber"
+    elif pattern.pattern_verdict == "POLICY_MISUSE_PACKAGING":
+        headline = (
+            f"Customer repeated packaging claims {same_cnt} time(s) while 0 neighbors in {pattern.area} reported pouch leaks — "
+            "automatic replacement declined per policy."
+        )
+        next_step = "Already handled politely per packaging policy; review only if customer escalates."
+        routed_label = "Declined (Repeat Policy)"
+        tone = "neutral"
+    elif simulated_remedy and simulated_remedy.get("executed"):
+        headline = (
+            f"Clean first-time account (0 prior issues) and {product_label} shows not delivered — "
+            f"issued instant ₹{float(simulated_remedy['amount_inr']):.0f} demo wallet credit."
+        )
+        next_step = f"Resolved automatically ({simulated_remedy['remedy_id']}). No manual agent payout needed."
+        routed_label = "Auto-Credited (Demo Wallet)"
+        tone = "emerald"
+    elif has_missing_photo:
+        headline = f"Clean account ({same_cnt} prior similar) — waiting for customer to attach a clear pouch photo."
+        next_step = "Support Agent: review pouch photo once attached or request photo if customer hasn't uploaded."
+        routed_label = "Needs Photo / Agent Review"
+        tone = "amber"
+    elif same_cnt >= 1:
+        headline = (
+            f"Similar {cat_words} complaint repeated {same_cnt} time(s) in this customer's history "
+            f"({peer_cnt} neighbor(s) affected in {pattern.area}) — queued for agent review."
+        )
+        next_step = "Support Agent: review past tickets below and send final response."
+        routed_label = "Support Agent Review"
+        tone = "sky"
+    else:
+        headline = f"First-time {cat_words} report on account — queued for Support Agent review."
+        next_step = "Support Agent: verify order details and approve reply draft."
+        routed_label = "Support Agent Review"
+        tone = "sky"
+
+    return {
+        "headline": headline,
+        "personal_history_note": personal_note,
+        "area_pattern_note": area_note,
+        "order_delivery_note": order_note,
+        "recommended_next_step": next_step,
+        "routed_label": routed_label,
+        "severity_tone": tone,
+        "customer_same_category_count": same_cnt,
+        "customer_total_complaints": total_cnt,
+        "area_peer_count": peer_cnt,
+        "batch_related_cases": pattern.batch_related_cases,
+    }
