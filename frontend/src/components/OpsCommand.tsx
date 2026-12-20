@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ClipboardList, Cpu, Download, Gauge, Info, Scale, ShieldCheck, UserPlus, Wrench } from "lucide-react";
+import { Bot, ClipboardList, Cpu, Download, Gauge, Info, Scale, ShieldCheck, Sparkles, UserPlus, Wrench } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { PolicyKbArticle, RuntimeMetricsResponse } from "../api";
+import { AutonomyStats, PolicyKbArticle, RuntimeMetricsResponse } from "../api";
 import { Badge } from "./ui";
 
 type OpsSubTab = "operations" | "qa_review" | "investigation" | "governance";
@@ -33,6 +33,8 @@ export function OpsCommand({
   capas,
   policyVersions,
   policyKb,
+  autonomyStats,
+  onRunAutopilot,
   runtimeMetrics,
   benchmarkReport,
   onAssignIncident,
@@ -54,6 +56,8 @@ export function OpsCommand({
   capas: Array<Record<string, unknown>>;
   policyVersions: Array<Record<string, unknown>>;
   policyKb: PolicyKbArticle[];
+  autonomyStats: AutonomyStats | null;
+  onRunAutopilot: () => Promise<void>;
   runtimeMetrics: RuntimeMetricsResponse | null;
   benchmarkReport: Record<string, unknown> | null;
   onAssignIncident: (incId: string, ownerId: string) => Promise<void>;
@@ -194,6 +198,37 @@ export function OpsCommand({
         {/* TAB 1: OPERATIONS */}
         {subTab === "operations" && (
           <div className="space-y-6">
+            {/* Autonomous Operations Control Card */}
+            {autonomyStats && (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-[#0F3D24]/20 bg-white p-6 shadow-[0_8px_24px_rgba(7,6,8,0.04)]">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1.5 font-sf-display text-lg font-bold uppercase text-[#070608]">
+                      <Bot className="h-5 w-5 text-[#0F3D24]" />
+                      {autonomyStats.maturity_level}
+                    </span>
+                    <Badge tone={autonomyStats.autonomy_rate_pct >= 50 ? "emerald" : "amber"}>
+                      {autonomyStats.autonomy_rate_pct}% Autonomous Coverage
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-[#4A404B]">
+                    <span className="font-bold text-[#070608]">{autonomyStats.ai_autonomous_resolved}</span> resolved end-to-end by AI ·{" "}
+                    <span className="font-bold text-[#070608]">{autonomyStats.ai_autonomous_escalated}</span> auto-escalated to Ops/QA ·{" "}
+                    <span className="font-bold text-[#070608]">{autonomyStats.human_oversight_pending}</span> needing human oversight ·{" "}
+                    <span className="font-bold text-[#0F3D24]">{autonomyStats.simulated_credits_count} wallet credits (₹{autonomyStats.simulated_credits_inr})</span> ·{" "}
+                    <span className="font-bold text-[#070608]">{autonomyStats.auto_capas_opened} auto-CAPAs</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onRunAutopilot}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#070608] px-5 text-sm font-semibold text-[#FBD880] hover:bg-[#1E1A1E]"
+                >
+                  <Sparkles className="h-4 w-4" /> Run AI Autopilot Sweep
+                </button>
+              </div>
+            )}
+
             {/* 4 Signature Sid's Farm Pastel KPI Cards */}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {kpiEntries.map(([key, item], idx) => (

@@ -333,10 +333,22 @@ def build_staff_interpretation(
         routed_label = "Declined (Repeat Policy)"
         tone = "neutral"
     elif simulated_remedy and simulated_remedy.get("executed"):
-        headline = (
-            f"Clean first-time account (0 prior issues) and {product_label} shows not delivered — "
-            f"issued instant ₹{float(simulated_remedy['amount_inr']):.0f} demo wallet credit."
-        )
+        rem_amt = float(simulated_remedy["amount_inr"])
+        if category == "DELAYED_DELIVERY" or delivery_status == "DELAYED":
+            headline = (
+                f"Verified morning drop delay on {product_label} ({same_cnt} prior similar) — "
+                f"issued ₹{rem_amt:.0f} care wallet credit."
+            )
+        elif category in {"PACKAGING_DAMAGE", "PRODUCT_QUALITY", "WRONG_PRODUCT"}:
+            headline = (
+                f"Clean account with verified pouch/order evidence for {product_label} — "
+                f"issued instant ₹{rem_amt:.0f} demo wallet credit."
+            )
+        else:
+            headline = (
+                f"Clean account ({same_cnt} prior similar) and {product_label} morning drop {humanize_delivery_status(delivery_status).lower()} — "
+                f"issued instant ₹{rem_amt:.0f} demo wallet credit."
+            )
         next_step = f"Resolved automatically ({simulated_remedy['remedy_id']}). No manual agent payout needed."
         routed_label = "Auto-Credited (Demo Wallet)"
         tone = "emerald"

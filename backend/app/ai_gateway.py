@@ -10,12 +10,31 @@ import hashlib
 import json
 import os
 import re
+import time
 from typing import Optional
 
 import httpx
 from pydantic import BaseModel, Field
 
 from .models import ClassifierPayload
+
+_ENV_GEMINI_DISABLED_UNTIL: float = 0.0
+
+
+def _resolve_effective_api_key(api_key_override: Optional[str], use_external_llm: bool) -> Optional[str]:
+    if not use_external_llm:
+        return None
+    if api_key_override:
+        return api_key_override
+    if time.monotonic() < _ENV_GEMINI_DISABLED_UNTIL:
+        return None
+    return os.getenv("GEMINI_API_KEY") or None
+
+
+def _trip_env_gemini_circuit(api_key_override: Optional[str]) -> None:
+    global _ENV_GEMINI_DISABLED_UNTIL
+    if not api_key_override:
+        _ENV_GEMINI_DISABLED_UNTIL = time.monotonic() + 120.0
 
 
 class UnderstandingResult(BaseModel):
@@ -301,9 +320,10 @@ def analyze_complaint(
     image_bytes: Optional[bytes] = None,
     image_mime: str = "image/jpeg",
     api_key_override: Optional[str] = None,
+    use_external_llm: bool = True,
 ) -> UnderstandingResult:
     """Analyze complaint via Gemini API if key is set, else deterministic fallback."""
-    api_key = api_key_override or os.getenv("GEMINI_API_KEY")
+    api_key = _resolve_effective_api_key(api_key_override, use_external_llm)
     if not api_key:
         result = analyze_deterministic(payload)
         if image_bytes:
@@ -372,6 +392,7 @@ def analyze_complaint(
         )
     except Exception:
         # Safe fallback: never drop a case on model failure (FR-29)
+        _trip_env_gemini_circuit(api_key_override)
         return analyze_deterministic(payload)
 
 
@@ -406,6 +427,37 @@ def _deterministic_concierge_reply(
     if simulated_remedy and simulated_remedy.get("executed"):
         rem_amt = float(simulated_remedy["amount_inr"])
         rem_id = simulated_remedy["remedy_id"]
+        d_raw = str(order_summary.get("delivery_status") or "")
+        if understanding.category == "DELAYED_DELIVERY" or d_raw == "DELAYED":
+            if lang in {"hi", "hi-Latn"}:
+                return (
+                    f"Namaste! Maine aapka {prod} order ({oid}) check kiya — subah ki delivery thodi late hui thi. "
+                    f"Aapki suvidha ke liye aapke Sid's Farm wallet mein ₹{rem_amt:.0f} care credit add kar diya gaya hai ({rem_id})."
+                )
+            if lang in {"te", "te-en", "te-Latn"}:
+                return (
+                    f"Namaskaram! Mee {prod} order ({oid}) check chesamu — ee roju morning delivery konchem late ayyindi. "
+                    f"Ventane mee Sid's Farm wallet ki ₹{rem_amt:.0f} care credit vesamu ({rem_id})."
+                )
+            return (
+                f"I checked your {prod} order ({oid}) and confirmed your morning delivery arrived past our usual drop window. "
+                f"I've added a ₹{rem_amt:.0f} care credit directly to your Sid's Farm demo wallet ({rem_id})."
+            )
+        if understanding.category in {"PACKAGING_DAMAGE", "PRODUCT_QUALITY", "WRONG_PRODUCT"}:
+            if lang in {"hi", "hi-Latn"}:
+                return (
+                    f"Namaste! Aapke {prod} order ({oid}) ke packet issue aur photo ko verify kar liya gaya hai. "
+                    f"Aapke Sid's Farm wallet mein turant ₹{rem_amt:.0f} credit kar diye gaye hain ({rem_id})."
+                )
+            if lang in {"te", "te-en", "te-Latn"}:
+                return (
+                    f"Namaskaram! Mee {prod} order ({oid}) pouch issue mariyu photo proof ni check chesamu. "
+                    f"Ventane mee Sid's Farm wallet ki ₹{rem_amt:.0f} credit chesamu ({rem_id})."
+                )
+            return (
+                f"I checked your {prod} order ({oid}) and verified the pouch issue from your details. "
+                f"I've added a ₹{rem_amt:.0f} credit straight to your Sid's Farm demo wallet ({rem_id}) right away."
+            )
         if lang in {"hi", "hi-Latn"}:
             return (
                 f"Namaste! Maine aapka {prod} order ({oid}) check kiya aur dekha ki subah ki delivery poori nahi hui thi. "
@@ -417,7 +469,7 @@ def _deterministic_concierge_reply(
                 f"Ventane mee Sid's Farm wallet ki ₹{rem_amt:.0f} credit chesamu ({rem_id})."
             )
         return (
-            f"I checked your {prod} order ({oid}) and confirmed it wasn't delivered this morning. "
+            f"I checked your {prod} order ({oid}) and confirmed the morning drop wasn't completed. "
             f"I've added a ₹{rem_amt:.0f} credit straight to your Sid's Farm demo wallet ({rem_id}) so you aren't out of pocket."
         )
 
@@ -500,6 +552,7 @@ def generate_concierge_response(
     natural_variation_cue: bool = False,
     recommended_bot_reply: Optional[str] = None,
     api_key_override: Optional[str] = None,
+    use_external_llm: bool = True,
 ) -> tuple[str, str]:
     """Generate a helpful, layman-friendly customer response via Gemini LLM or grounded local fallback."""
     fallback = _deterministic_concierge_reply(
@@ -524,7 +577,7 @@ def generate_concierge_response(
     if pattern_verdict == "POLICY_MISUSE_PACKAGING":
         return fallback, "local_policy_concierge"
 
-    api_key = api_key_override or os.getenv("GEMINI_API_KEY")
+    api_key = _resolve_effective_api_key(api_key_override, use_external_llm)
     if not api_key:
         return fallback, "local_policy_concierge"
 
@@ -606,5 +659,5 @@ def generate_concierge_response(
         if text:
             return text, f"gemini:{model}"
     except Exception:
-        pass
+        _trip_env_gemini_circuit(api_key_override)
     return fallback, "local_policy_concierge"

@@ -3,6 +3,7 @@ import { Download, KeyRound, Layers, MessageSquareText, ShieldCheck } from "luci
 import {
   AgentTraceResponse,
   api,
+  AutonomyStats,
   CaseDetail,
   ChatSessionMessage,
   ChatSessionSummary,
@@ -96,6 +97,7 @@ export default function App() {
   const [capas, setCapas] = useState<Array<Record<string, unknown>>>([]);
   const [policyVersions, setPolicyVersions] = useState<Array<Record<string, unknown>>>([]);
   const [policyKb, setPolicyKb] = useState<PolicyKbArticle[]>([]);
+  const [autonomyStats, setAutonomyStats] = useState<AutonomyStats | null>(null);
   const [runtimeMetrics, setRuntimeMetrics] = useState<RuntimeMetricsResponse | null>(null);
   const [benchmarkReport, setBenchmarkReport] = useState<Record<string, unknown> | null>(null);
 
@@ -184,10 +186,14 @@ export default function App() {
 
   async function loadAgentQueue() {
     const seq = ++queueReqRef.current;
-    const q = await api.getQueue(session, { ...filters, limit: 120 });
+    const [q, autoSt] = await Promise.all([
+      api.getQueue(session, { ...filters, limit: 120 }),
+      api.getAutonomyStats(session).catch(() => null),
+    ]);
     if (seq !== queueReqRef.current) return;
     setQueueItems(q.items);
     setQueueCounts(q.counts);
+    if (autoSt) setAutonomyStats(autoSt);
     if (q.items.length > 0 && (!selectedCaseId || !q.items.some((c) => c.case_id === selectedCaseId))) {
       setSelectedCaseId(String(q.items[0].case_id));
     }
@@ -231,7 +237,7 @@ export default function App() {
   }
 
   async function loadOpsCommand() {
-    const [m, incs, qaQ, cp, pvs, pkb, rtm, bench] = await Promise.all([
+    const [m, incs, qaQ, cp, pvs, pkb, rtm, bench, autoSt] = await Promise.all([
       api.getOpsMetrics(session),
       api.listIncidentsV3(session),
       api.getQueue(session, { qa_only: true, limit: 60 }),
@@ -240,6 +246,7 @@ export default function App() {
       api.getPolicyKb(session).catch(() => ({ kb_articles: [], demo_only: true })),
       api.getRuntimeMetrics(session).catch(() => null),
       api.getBenchmarkRuns(session).catch(() => null),
+      api.getAutonomyStats(session).catch(() => null),
     ]);
     setMetrics(m);
     setIncidents(incs);
@@ -249,6 +256,46 @@ export default function App() {
     setPolicyKb(pkb.kb_articles || []);
     setRuntimeMetrics(rtm);
     setBenchmarkReport(bench);
+    if (autoSt) setAutonomyStats(autoSt);
+  }
+
+  async function handleRunAutopilot() {
+    setBusy(true);
+    try {
+      const res = await api.runAutopilotSweep(session, 500);
+      setAutonomyStats(res.stats);
+      if (tab === "agent") {
+        await loadAgentQueue();
+        if (selectedCaseId) await loadCaseWorkspace(selectedCaseId);
+      } else if (tab === "ops") {
+        await loadOpsCommand();
+      }
+      setToast({
+        tone: "ok",
+        text: `AI Autopilot swept ${res.scanned} cases: resolved ${res.autonomously_resolved}, escalated ${res.autonomously_escalated} to Ops/QA, issued ${res.simulated_credits_issued} wallet credits (₹${res.simulated_credits_total_inr}), opened ${res.auto_capas_created} CAPAs.`,
+      });
+    } catch (err) {
+      setToast({ tone: "err", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleOverrideCase() {
+    if (!selectedCaseId) return;
+    setBusy(true);
+    try {
+      const note = rationale.trim() || "Supervisor reopened AI decision for manual verification.";
+      await api.overrideCase(session, selectedCaseId, note, evidenceData?.case_version);
+      setRationale("");
+      await loadAgentQueue();
+      await loadCaseWorkspace(selectedCaseId);
+      setToast({ tone: "ok", text: `Reopened ${selectedCaseId} for human agent review.` });
+    } catch (err) {
+      setToast({ tone: "err", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
   }
 
   useEffect(() => {
@@ -601,12 +648,15 @@ export default function App() {
             evidenceData={evidenceData}
             agentCust360={agentCust360}
             agentTrace={agentTrace}
+            autonomyStats={autonomyStats}
             draftReply={draftReply}
             setDraftReply={setDraftReply}
             rationale={rationale}
             setRationale={setRationale}
             onRecommend={handleRecommend}
             onDecideV3={handleDecideV3}
+            onRunAutopilot={handleRunAutopilot}
+            onOverrideCase={handleOverrideCase}
             busy={busy}
           />
         )}
@@ -621,6 +671,8 @@ export default function App() {
             capas={capas}
             policyVersions={policyVersions}
             policyKb={policyKb}
+            autonomyStats={autonomyStats}
+            onRunAutopilot={handleRunAutopilot}
             runtimeMetrics={runtimeMetrics}
             benchmarkReport={benchmarkReport}
             onAssignIncident={async (incId, ownerId) => {

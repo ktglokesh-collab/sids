@@ -222,6 +222,16 @@ def run_migrations(conn: sqlite3.Connection) -> None:
             ON chat_messages(session_id, message_id ASC);
         CREATE INDEX IF NOT EXISTS ix_agent_runs_case
             ON agent_runs(case_id, created_at_utc DESC);
+        CREATE INDEX IF NOT EXISTS ix_cases_customer_id
+            ON cases(customer_id);
+        CREATE INDEX IF NOT EXISTS ix_understanding_case_id
+            ON understanding_outputs(case_id);
+        CREATE INDEX IF NOT EXISTS ix_order_items_batch_id
+            ON order_items(batch_id);
+        CREATE INDEX IF NOT EXISTS ix_customers_area_route
+            ON customers(area, default_route_id);
+        CREATE INDEX IF NOT EXISTS ix_agent_runs_tier
+            ON agent_runs(autonomy_tier, final_disposition);
         """
     )
 

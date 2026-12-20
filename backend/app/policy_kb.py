@@ -80,6 +80,16 @@ SIDS_FARM_POLICY_KB: list[dict[str, Any]] = [
             "while Sid's Farm logs the batch ID internally for product QA traceability."
         ),
     },
+    {
+        "kb_id": "POL-DELAY-01",
+        "title": "Morning Drop Window Delay Care Gesture",
+        "categories": ["DELAYED_DELIVERY"],
+        "summary": (
+            "When a verified direct Sid's Farm drop completes after the promised 7:30 AM window on a clean account, "
+            "ResolveIQ issues an immediate proactive care update and ₹25 simulated goodwill wallet credit."
+        ),
+        "max_auto_credit_inr": 25.0,
+    },
 ]
 
 

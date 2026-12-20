@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  Bot,
   Camera,
   Check,
   Cpu,
@@ -9,12 +10,14 @@ import {
   Edit3,
   MessageSquareText,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   XCircle,
 } from "lucide-react";
-import { AgentTraceResponse, CaseDetail, Customer360 } from "../api";
+import { AgentTraceResponse, AutonomyStats, CaseDetail, Customer360 } from "../api";
 import { Badge } from "./ui";
 
 export function AgentConsole({
@@ -28,12 +31,15 @@ export function AgentConsole({
   evidenceData,
   agentCust360,
   agentTrace,
+  autonomyStats,
   draftReply,
   setDraftReply,
   rationale,
   setRationale,
   onRecommend,
   onDecideV3,
+  onRunAutopilot,
+  onOverrideCase,
   busy,
 }: {
   queueItems: Array<Record<string, unknown>>;
@@ -63,12 +69,15 @@ export function AgentConsole({
   } | null;
   agentCust360: Customer360 | null;
   agentTrace: AgentTraceResponse | null;
+  autonomyStats: AutonomyStats | null;
   draftReply: string;
   setDraftReply: (v: string) => void;
   rationale: string;
   setRationale: (v: string) => void;
   onRecommend: () => void;
   onDecideV3: (action: string) => void;
+  onRunAutopilot: () => Promise<void>;
+  onOverrideCase: () => Promise<void>;
   busy: boolean;
 }) {
   const [showFilters, setShowFilters] = useState(false);
@@ -108,25 +117,81 @@ export function AgentConsole({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#FAF9F7] lg:grid lg:grid-cols-[350px_1fr_390px] lg:overflow-hidden">
-      {/* LEFT ZONE: Work Queue */}
+      {/* LEFT ZONE: Work Queue + High-Autonomy Oversight Controls */}
       <aside className="flex shrink-0 flex-col border-b border-[#E5E2DC] bg-white lg:min-h-0 lg:border-b-0 lg:border-r">
         <div className="border-b border-[#EFECE6] p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-sf-display text-lg font-bold uppercase text-[#070608]">Work Queue</h2>
-            <Badge tone="neutral">{queueCounts.total ?? queueItems.length} cases</Badge>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-sf-display text-lg font-bold uppercase text-[#070608]">Supervisor Queue</h2>
+            <Badge tone={(autonomyStats?.autonomy_rate_pct || 0) >= 50 ? "emerald" : "amber"}>
+              {autonomyStats?.autonomy_rate_pct ?? 0}% AI Handled
+            </Badge>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-2xl bg-[#F5EEE7] px-2.5 py-2">
-              <div className="text-base font-bold tabular-nums text-[#070608]">{queueCounts.open_or_pending ?? 0}</div>
-              <div className="text-xs font-medium text-[#4A404B]">Active</div>
+
+          {/* Autopilot Sweep Box */}
+          <div className="mt-2.5 rounded-2xl bg-[#FAF9F7] p-3 ring-1 ring-[#EFECE6]">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#4A404B]">
+              <span className="inline-flex items-center gap-1 font-bold text-[#070608]">
+                <Bot className="h-3.5 w-3.5 text-[#0F3D24]" />
+                {autonomyStats?.maturity_level || "L2 · Copilot"}
+              </span>
+              <span className="tabular-nums">
+                {autonomyStats?.ai_handled_total ?? 0}/{autonomyStats?.total_cases ?? 0}
+              </span>
             </div>
-            <div className="rounded-2xl bg-[#FCE4DF] px-2.5 py-2">
-              <div className="text-base font-bold tabular-nums text-[#8E2416]">{queueCounts.qa_escalated ?? 0}</div>
-              <div className="text-xs font-medium text-[#8E2416]">QA / Esc</div>
+            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#EFECE6]">
+              <div
+                className="h-full rounded-full bg-[#0F3D24] transition-all"
+                style={{ width: `${Math.min(100, autonomyStats?.autonomy_rate_pct || 4)}%` }}
+              />
             </div>
-            <div className="rounded-2xl bg-[#FBD880]/40 px-2.5 py-2">
-              <div className="text-base font-bold tabular-nums text-[#332502]">{queueCounts.repeat_contacts ?? 0}</div>
-              <div className="text-xs font-medium text-[#332502]">Repeat</div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onRunAutopilot}
+              className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#070608] px-3 text-xs font-semibold text-[#FBD880] transition hover:bg-[#1E1A1E] disabled:opacity-40"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {busy ? "Running Autopilot..." : "Run AI Autopilot Sweep"}
+            </button>
+          </div>
+
+          {/* Oversight Queue Quick Tabs */}
+          <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-[#EFECE6] p-1 text-[11px] font-semibold">
+            {(
+              [
+                ["ACTIVE", `Active (${queueCounts.open_or_pending ?? 0})`],
+                ["EXCEPTIONS", `Review (${queueCounts.exceptions_pending ?? 0})`],
+                ["AI_RESOLVED", `AI Done (${queueCounts.ai_resolved ?? 0})`],
+                ["ALL", "All"],
+              ] as const
+            ).map(([st, lbl]) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setFilters({ ...filters, status: st })}
+                className={`truncate rounded-lg px-1.5 py-1.5 transition ${
+                  filters.status === st
+                    ? "bg-white text-[#070608] shadow-xs"
+                    : "text-[#4A404B] hover:text-[#070608]"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-[#F5EEE7] px-2 py-1.5">
+              <div className="text-sm font-bold tabular-nums text-[#070608]">{queueCounts.exceptions_pending ?? queueCounts.open_or_pending ?? 0}</div>
+              <div className="text-[11px] font-medium text-[#4A404B]">Human Queue</div>
+            </div>
+            <div className="rounded-2xl bg-[#FCE4DF] px-2 py-1.5">
+              <div className="text-sm font-bold tabular-nums text-[#8E2416]">{queueCounts.qa_escalated ?? 0}</div>
+              <div className="text-[11px] font-medium text-[#8E2416]">QA / Ops Esc</div>
+            </div>
+            <div className="rounded-2xl bg-[#D8EDE2] px-2 py-1.5">
+              <div className="text-sm font-bold tabular-nums text-[#0F3D24]">{queueCounts.ai_resolved ?? 0}</div>
+              <div className="text-[11px] font-medium text-[#0F3D24]">AI Resolved</div>
             </div>
           </div>
 
@@ -169,11 +234,13 @@ export function AgentConsole({
                 onChange={(e) => setFilters({ ...filters, status: e.target.value })}
                 className="h-9 rounded-lg border border-[#D4CFC7] bg-white px-2"
               >
-                <option value="ACTIVE">Active</option>
-                <option value="ALL">All Statuses</option>
-                <option value="ESCALATED">Escalated</option>
+                <option value="ACTIVE">Active Queue</option>
+                <option value="EXCEPTIONS">Needs Human Oversight</option>
+                <option value="AI_RESOLVED">AI Resolved (Audit)</option>
+                <option value="ESCALATED">Escalated (QA / Ops)</option>
                 <option value="PENDING_APPROVAL">Pending Approval</option>
-                <option value="RESOLVED">Resolved</option>
+                <option value="RESOLVED">All Resolved</option>
+                <option value="ALL">All Cases</option>
               </select>
               <select
                 value={filters.urgency}
@@ -640,40 +707,59 @@ export function AgentConsole({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onDecideV3("APPROVE")}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#070608] text-sm font-semibold text-[#FBD880] hover:bg-[#1E1A1E] disabled:opacity-40"
-              >
-                <Check className="h-4 w-4" /> Approve
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onDecideV3("MODIFY")}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#070608] bg-white text-sm font-semibold text-[#070608] hover:bg-[#F5EEE7] disabled:opacity-40"
-              >
-                <Edit3 className="h-4 w-4" /> Edit &amp; Send
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onDecideV3("ESCALATE_QA")}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#FCE4DF] text-sm font-semibold text-[#8E2416] hover:bg-[#f9d3cc] disabled:opacity-40"
-              >
-                <ShieldAlert className="h-4 w-4" /> Escalate QA
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onDecideV3("REJECT")}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#D4CFC7] bg-white text-sm font-semibold text-[#4A404B] hover:bg-[#FAF9F7] disabled:opacity-40"
-              >
-                <XCircle className="h-4 w-4" /> Reject
-              </button>
-            </div>
+            {caseDetail.case.status === "RESOLVED" ? (
+              <div className="space-y-2.5 rounded-2xl border border-[#0F3D24]/25 bg-[#D8EDE2]/60 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0F3D24]">
+                  <Bot className="h-4 w-4" /> Resolved Autonomously / Closed
+                </div>
+                <p className="text-xs text-[#0F3D24]/90">
+                  Customer already received the finalized response. Supervisors can reopen this ticket below if human override is needed.
+                </p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onOverrideCase}
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-[#070608] bg-white text-xs font-semibold text-[#070608] hover:bg-[#F5EEE7] disabled:opacity-40"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Supervisor Override / Reopen
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onDecideV3("APPROVE")}
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#070608] text-sm font-semibold text-[#FBD880] hover:bg-[#1E1A1E] disabled:opacity-40"
+                >
+                  <Check className="h-4 w-4" /> Approve
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onDecideV3("MODIFY")}
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#070608] bg-white text-sm font-semibold text-[#070608] hover:bg-[#F5EEE7] disabled:opacity-40"
+                >
+                  <Edit3 className="h-4 w-4" /> Edit &amp; Send
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onDecideV3("ESCALATE_QA")}
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#FCE4DF] text-sm font-semibold text-[#8E2416] hover:bg-[#f9d3cc] disabled:opacity-40"
+                >
+                  <ShieldAlert className="h-4 w-4" /> Escalate QA
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onDecideV3("REJECT")}
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#D4CFC7] bg-white text-sm font-semibold text-[#4A404B] hover:bg-[#FAF9F7] disabled:opacity-40"
+                >
+                  <XCircle className="h-4 w-4" /> Reject
+                </button>
+              </div>
+            )}
 
             {decisions.length > 0 && (
               <div className="border-t border-[#EFECE6] pt-3">

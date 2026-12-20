@@ -196,6 +196,32 @@ export interface PolicyKbArticle {
   max_auto_credit_inr?: number;
 }
 
+export interface AutonomyStats {
+  total_cases: number;
+  ai_autonomous_resolved: number;
+  ai_autonomous_escalated: number;
+  ai_handled_total: number;
+  human_oversight_pending: number;
+  human_decided_or_overridden: number;
+  autonomy_rate_pct: number;
+  simulated_credits_count: number;
+  simulated_credits_inr: number;
+  auto_capas_opened: number;
+  maturity_level: string;
+}
+
+export interface AutopilotSweepResult {
+  scanned: number;
+  autonomously_resolved: number;
+  autonomously_escalated: number;
+  flagged_for_human_oversight: number;
+  simulated_credits_issued: number;
+  simulated_credits_total_inr: number;
+  auto_capas_created: number;
+  duration_ms: number;
+  stats: AutonomyStats;
+}
+
 export interface AgentTraceResponse {
   case_id: string;
   interpretation?: StaffInterpretation | null;
@@ -529,6 +555,21 @@ export const api = {
     req<RuntimeMetricsResponse>("/api/v1/metrics/runtime", session),
   getBenchmarkRuns: (session: RoleSession) =>
     req<Record<string, unknown>>("/api/v1/benchmark/runs", session),
+  getAutonomyStats: (session: RoleSession) =>
+    req<AutonomyStats>("/api/v1/agent/autonomy-stats", session),
+  runAutopilotSweep: (session: RoleSession, maxCases = 500) =>
+    req<AutopilotSweepResult>(`/api/v1/agent/autopilot/sweep?max_cases=${maxCases}`, session, {
+      method: "POST",
+    }),
+  overrideCase: (session: RoleSession, caseId: string, rationale: string, expectedCaseVersion?: number) =>
+    req<{ case_id: string; new_status: string; version: number }>(
+      `/api/v1/cases/${encodeURIComponent(caseId)}/override`,
+      session,
+      {
+        method: "POST",
+        body: JSON.stringify({ rationale, expected_case_version: expectedCaseVersion }),
+      }
+    ),
   listAudit: (session: RoleSession, limit = 40) =>
     req<Array<Record<string, unknown>>>(`/api/v1/audit?limit=${limit}`, session),
 };

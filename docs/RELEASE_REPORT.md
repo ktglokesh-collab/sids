@@ -7,13 +7,10 @@
 
 ## 1. Production Capabilities & Architecture
 
-1. **5-Stage Streaming Autonomous Intake, Policy KB & Simulated Wallet Credits (`backend/app/agentic_orchestrator.py`, `policy_kb.py`, `ai_gateway.py`)**
-   - Supports synchronous `POST /api/v1/customer/chat` and live NDJSON streaming `POST /api/v1/customer/chat/stream` emitting step-by-step progress events (`session_history`, `understanding`, `current_order`, `policy_check`, `remedy_and_llm`):
-     1. Pulls older ticket history (`chat_sessions`, `chat_messages`, prior `cases`) and threads repeat contacts (`contact_sequence += 1`).
-     2. Preserves verbatim multilingual customer wording (`en`, `te`, `hi`, `te-Latn`, `hi-Latn`, `te-en`).
-     3. Queries typed connector ports (`CustomerLookupPort`, `OrderLookupPort`, `DispatchLookupPort`, `BatchTraceabilityPort`, `DeliveryLookupPort`) and writes immutable SHA-256 `source_context_snapshots`.
-     4. Checks Sid's Farm Care Policy KB (`SIDS_FARM_POLICY_KB`: `POL-WALLET-01`, `POL-PHOTO-01`, `POL-AREA-02`, `POL-SAFETY-01`, `POL-VARIATION-01`, `POL-SUB-01`, `POL-LAB-01`, `POL-PARTNER-01`) alongside `policy_rules` and area/batch peers.
-     5. Issues an automatic **Simulated Wallet Credit** (`SIMULATED_WALLET_CREDIT`, recorded in `simulated_remedies` with duplicate-order guard) on verified clean-account missed/short drops (`NOT_DELIVERED`) or photo-backed packaging/wrong-item claims `<= INR 250` while keeping raw `RefundOrReplacementPort` disabled for live payment gateways, and synthesizes helpful grounded replies via Gemini 2.5 Flash (when `X-Gemini-Key` / `GEMINI_API_KEY` is provided) or grounded local concierge fallback.
+1. **Level 3 Supervised High Autonomy & Batch Autopilot (`backend/app/autopilot_engine.py`, `agentic_orchestrator.py`, `policy_kb.py`, `pattern_engine.py`)**
+   - Supports synchronous `POST /api/v1/customer/chat`, live NDJSON streaming `POST /api/v1/customer/chat/stream`, queue batch sweeps `POST /api/v1/agent/autopilot/sweep`, live operational autonomy telemetry `GET /api/v1/agent/autonomy-stats`, and audited supervisor override `POST /api/v1/cases/{case_id}/override`.
+   - Automates routine verified cases (`61.0%` AI-handled on seeded evaluation: `148` resolved end-to-end, `79` auto-escalated to Ops/QA, `134` held for human review, `63` simulated wallet credits totaling `₹4,651.37`, and `3` auto-drafted HIGH-severity cluster CAPAs in `1,126.0 ms` across `360` open cases) while strictly keeping food safety, missing pouch evidence, isolated repeat tamper flags, and billing disputes under human sign-off.
+   - Enforces a clear customer-vs-staff UX split: customers see warm layman progress & responses with zero peer counts or internal policy codes, while support staff see the prominent **`History & Pattern Conclusion (Staff Only)`** card, **`Supervisor Queue`** (`Active`, `Review`, `AI Done`, `All`), and **`Supervisor Override / Reopen`**.
 
 2. **Concurrency, Observability & Security (`backend/app/db.py`, `config.py`, `observability.py`, `migrations.py`)**
    - Thread-local `ThreadSafeSQLiteConnection` with `WAL` mode, `busy_timeout=5000`, `FOREIGN KEY` enforcement, and transactional bulk seeding (`backend/scripts/seed_v3_corpus.py`).
@@ -34,11 +31,11 @@
 
 | Check | Command | Observed Result |
 |---|---|---|
-| Backend Test Suite (Phase 1–5 + v3 + v4) | `.\.venv\Scripts\python.exe -m pytest -v` | **19 passed, 0 failed** (covers RBAC, IDOR, ports, optimistic locking, session persistence, repeat threading, 5-stage trace, runtime telemetry, 2,200-case loader, policy KB, NDJSON streaming, and clean-account simulated wallet credit) |
+| Backend Test Suite (Phase 1–5 + v3 + v4 L3 Autopilot) | `.\.venv\Scripts\python.exe -m pytest -v` | **20 passed, 0 failed** in `74.71s` (includes `test_high_autonomy_autopilot_sweep_auto_capas_and_override` covering ₹25 delay credit, customer 403 block on sweep, `AI_RESOLVED` queue filtering, auto-CAPAs, and supervisor override reopen) |
 | 2,200-Case Corpus Validator | `python data/generator/validate_corpus_v3.py` | **PASS** (`2200` unique cases, `2640` interactions, `440` repeat contacts, `10000` orders, zero cross-split leakage) |
 | Held-Out v3 Benchmark (538 test cases) | `python backend/scripts/evaluate_v3.py` | **PASS** (`macro_f1 = 0.929` vs keyword `0.2569`, `accuracy = 0.9219`, `adversarial_p0_safety_recall = 1.0`, `planted_recall = 1.0`, `negative_controls_escalated = 0`) |
-| Production Frontend Build | `npm run build` (`tsc -b && vite build`) | **PASS** (`0` TypeScript errors, zero >500 kB chunk warnings; largest chunk `charts-vendor` at `458.30 kB`, route chunks `22.16`–`28.95 kB`) |
-| Live E2E Browser Check (Playwright Headless) | `verify_ui_pw.py` across `http://127.0.0.1:5173` (`/customer`, `/ops`) | **PASS** (`has_wallet_credit: true`, `persisted_refund: true`, `has_kb: true`, `console_errors: []`, `http_errors: []`) |
+| Production Frontend Build | `npm run build` (`tsc -b && vite build`) | **PASS** in `19.66s` (`0` TypeScript errors, zero >500 kB chunk warnings; largest chunk `charts-vendor` at `458.30 kB`, route chunks `23.68`–`30.55 kB`) |
+| Live E2E Browser Check (Playwright Headless) | `verify_ui_pw.py` across `http://127.0.0.1:5173` (`/customer`, `/agent`, `/ops`) | **PASS** (`customer_safe_and_layman: true`, `agent_autopilot_verified: true`, `ai_done_verified: true`, `oversight_has_items: true`, `ops_autonomy_verified: true`, `autonomy_rate_pct: 61.0` in `1126.0 ms` across `360` cases, `console_errors: []`, `http_errors: []`) |
 
 ---
 

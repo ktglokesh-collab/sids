@@ -82,6 +82,11 @@ class CustomerChatStreamRequest(BaseModel):
     pace_ms: int = 220
 
 
+class OverrideCaseRequest(BaseModel):
+    expected_case_version: Optional[int] = None
+    rationale: str
+
+
 def register_v3_routes(app, get_actor_dep) -> None:
     router = APIRouter(prefix="/api/v1")
 
@@ -242,7 +247,13 @@ def register_v3_routes(app, get_actor_dep) -> None:
         counts = {
             "total": len(all_items),
             "open_or_pending": sum(1 for x in all_items if x["status"] not in {"RESOLVED", "CLOSED"}),
+            "exceptions_pending": sum(1 for x in all_items if x["status"] in {"OPEN", "PENDING_APPROVAL"}),
             "resolved": sum(1 for x in all_items if x["status"] in {"RESOLVED", "CLOSED"}),
+            "ai_resolved": sum(
+                1
+                for x in all_items
+                if x["status"] == "RESOLVED" and str(x.get("assigned_to") or "").startswith("ai-")
+            ),
             "qa_escalated": sum(1 for x in all_items if x["qa_escalated"] or x["food_safety_cue"] or x["status"] == "ESCALATED"),
             "repeat_contacts": sum(1 for x in all_items if x["has_repeat"] or x["interaction_count"] > 1),
         }
@@ -253,7 +264,13 @@ def register_v3_routes(app, get_actor_dep) -> None:
             if status and status != "ALL":
                 if status == "ACTIVE" and item["status"] in {"RESOLVED", "CLOSED"}:
                     continue
-                elif status != "ACTIVE" and item["status"] != status:
+                elif status == "EXCEPTIONS" and item["status"] not in {"OPEN", "PENDING_APPROVAL"}:
+                    continue
+                elif status == "AI_RESOLVED" and not (
+                    item["status"] == "RESOLVED" and str(item.get("assigned_to") or "").startswith("ai-")
+                ):
+                    continue
+                elif status not in {"ACTIVE", "EXCEPTIONS", "AI_RESOLVED"} and item["status"] != status:
                     continue
             if urgency and urgency != "ALL" and (item["ai_urgency"] or "MEDIUM") != urgency:
                 continue
@@ -1010,6 +1027,58 @@ def register_v3_routes(app, get_actor_dep) -> None:
                 "simulated_remedies": conn.execute("SELECT COUNT(*) FROM simulated_remedies").fetchone()[0],
             },
         }
+
+    @router.get("/agent/autonomy-stats")
+    def read_autonomy_stats(actor: ActorContext = Depends(get_actor_dep)):
+        if actor.role == Role.CUSTOMER:
+            raise HTTPException(status_code=403, detail="Forbidden.")
+        from .autopilot_engine import get_autonomy_stats
+        return get_autonomy_stats(db())
+
+    @router.post("/agent/autopilot/sweep")
+    def trigger_autopilot_sweep(
+        max_cases: int = Query(default=500, ge=1, le=2500),
+        actor: ActorContext = Depends(get_actor_dep),
+    ):
+        if actor.role not in {Role.AGENT, Role.OPS_MANAGER, Role.QA_REVIEWER, Role.ADMIN}:
+            raise HTTPException(status_code=403, detail="Staff role required to run AI Autopilot.")
+        from .autopilot_engine import run_autonomous_autopilot_sweep
+        return run_autonomous_autopilot_sweep(db(), actor_id=actor.actor_id, max_cases=max_cases)
+
+    @router.post("/cases/{case_id}/override")
+    def supervisor_override_case(
+        case_id: str,
+        payload: OverrideCaseRequest,
+        actor: ActorContext = Depends(get_actor_dep),
+    ):
+        if actor.role not in {Role.AGENT, Role.OPS_MANAGER, Role.QA_REVIEWER, Role.ADMIN}:
+            raise HTTPException(status_code=403, detail="Only staff roles can override AI decisions.")
+        if not payload.rationale or not payload.rationale.strip():
+            raise HTTPException(status_code=400, detail="Supervisor override rationale is required.")
+        conn = db()
+        case_row = conn.execute("SELECT * FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+        if not case_row:
+            raise HTTPException(status_code=404, detail="Case not found")
+        cur_ver = int(case_row["version"] or 1)
+        if payload.expected_case_version is not None and payload.expected_case_version != cur_ver:
+            raise HTTPException(status_code=409, detail="Stale case version; refresh before overriding.")
+        now_iso = datetime.now(timezone.utc).isoformat()
+        new_ver = cur_ver + 1
+        conn.execute(
+            "UPDATE cases SET status = 'PENDING_APPROVAL', assigned_to = ?, version = ?, updated_at_ist = ? WHERE case_id = ?",
+            (actor.actor_id, new_ver, now_iso, case_id),
+        )
+        record_audit_event(
+            conn,
+            entity_type="case",
+            entity_id=case_id,
+            action="AI_DECISION_OVERRIDDEN",
+            actor_role=actor.role.value,
+            actor_id=actor.actor_id,
+            details={"previous_status": case_row["status"], "rationale": payload.rationale},
+        )
+        conn.commit()
+        return {"case_id": case_id, "new_status": "PENDING_APPROVAL", "version": new_ver}
 
     @router.get("/benchmark/runs")
     def get_benchmark_runs(actor: ActorContext = Depends(get_actor_dep)):

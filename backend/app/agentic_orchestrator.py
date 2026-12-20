@@ -18,6 +18,11 @@ from typing import Any, Generator, Optional
 from .adapters.synthetic_demo import SyntheticDemoAdapter
 from .ai_gateway import analyze_complaint, generate_concierge_response
 from .attachments import decode_base64_image, process_and_store_image
+from .autopilot_engine import (
+    can_autonomously_resolve,
+    compute_order_amount_inr,
+    maybe_issue_simulated_wallet_credit,
+)
 from .context_resolver import resolve_context
 from .db import (
     ingest_interaction,
@@ -121,88 +126,6 @@ def ensure_session(
     )
     conn.commit()
     return dict(conn.execute("SELECT * FROM chat_sessions WHERE session_id = ?", (new_sid,)).fetchone())
-
-
-def _compute_order_amount_inr(conn: sqlite3.Connection, order_id: Optional[str]) -> float:
-    if not order_id:
-        return 0.0
-    row = conn.execute(
-        """
-        SELECT COALESCE(SUM(quantity_ordered * COALESCE(unit_price_inr, 72.0)), 0.0) AS total_inr
-        FROM order_items
-        WHERE order_id = ?
-        """,
-        (order_id,),
-    ).fetchone()
-    return round(float(row["total_inr"]), 2) if row else 0.0
-
-
-def _maybe_issue_simulated_wallet_credit(
-    conn: sqlite3.Connection,
-    *,
-    case_id: str,
-    customer_id: str,
-    context: Any,
-    understanding: Any,
-    policy: Any,
-    pattern: Any,
-    order_amount_inr: float,
-    has_attachment: bool,
-    now_iso: str,
-) -> Optional[dict[str, Any]]:
-    """Simulate an instant Sid's Farm Demo Wallet credit ONLY on clean, verified low-risk claims."""
-    if policy.outcome == "QA_REVIEW_REQUIRED" or understanding.food_safety_cue or understanding.natural_variation_cue:
-        return None
-    if context.match_status != "VERIFIED" or context.channel_ownership != "DIRECT_SIDS_FARM":
-        return None
-    if understanding.category not in {"MISSED_DELIVERY", "SHORT_DELIVERY", "PACKAGING_DAMAGE", "WRONG_PRODUCT"}:
-        return None
-    if pattern.customer_total_complaints != 0 or pattern.customer_same_category_count != 0 or pattern.pattern_verdict != "NORMAL":
-        return None
-    if pattern.escalation_target in {"OPS_MANAGER", "QA_REVIEWER"}:
-        return None
-    if order_amount_inr <= 0.0 or order_amount_inr > 250.0:
-        return None
-    if conn.execute("SELECT 1 FROM simulated_remedies WHERE order_id = ?", (context.order_id,)).fetchone():
-        return None
-
-    delivery_verified_missing = (
-        understanding.category in {"MISSED_DELIVERY", "SHORT_DELIVERY"}
-        and (context.delivery_status in {"NOT_DELIVERED", "PARTIAL_DELIVERY"})
-    )
-    photo_verified_damage = (
-        understanding.category in {"PACKAGING_DAMAGE", "WRONG_PRODUCT"}
-        and has_attachment
-    )
-    if not (delivery_verified_missing or photo_verified_damage):
-        return None
-
-    remedy_id = f"WLT-SIM-{uuid.uuid4().hex[:8].upper()}"
-    reason = (
-        f"Verified {context.delivery_status} on {context.order_id}"
-        if delivery_verified_missing
-        else f"Photo-verified {understanding.category.lower()} on clean account ({context.order_id})"
-    )
-    conn.execute(
-        """
-        INSERT INTO simulated_remedies (
-            remedy_id, case_id, customer_id, order_id, remedy_type,
-            amount_inr, status, policy_clause, reason, created_at_utc
-        ) VALUES (?, ?, ?, ?, 'SIMULATED_WALLET_CREDIT', ?, 'SIMULATED_CREDITED', 'POL-WALLET-01', ?, ?)
-        """,
-        (remedy_id, case_id, customer_id, context.order_id, order_amount_inr, reason, now_iso),
-    )
-    return {
-        "executed": True,
-        "simulated": True,
-        "remedy_id": remedy_id,
-        "remedy_type": "SIMULATED_WALLET_CREDIT",
-        "amount_inr": order_amount_inr,
-        "currency": "INR",
-        "status": "SIMULATED_CREDITED",
-        "policy_clause": "POL-WALLET-01",
-        "reason": reason,
-    }
 
 
 def _step_event(
@@ -446,7 +369,7 @@ def iter_autonomous_intake_pipeline(
     save_context_snapshot(conn, context)
     adapter = SyntheticDemoAdapter(conn)
     snapshot_refs = _persist_source_snapshots(conn, cid, adapter, context)
-    order_amount_inr = _compute_order_amount_inr(conn, context.order_id)
+    order_amount_inr = compute_order_amount_inr(conn, context.order_id)
     readable_product = humanize_product_name(context.product_id, context.product_name)
     readable_delivery = humanize_delivery_status(context.delivery_status)
     order_summary = {
@@ -563,7 +486,7 @@ def iter_autonomous_intake_pipeline(
         time.sleep(pace_ms / 1000.0)
 
     t5 = time.perf_counter()
-    simulated_remedy = _maybe_issue_simulated_wallet_credit(
+    simulated_remedy = maybe_issue_simulated_wallet_credit(
         conn,
         case_id=cid,
         customer_id=customer_id,
@@ -574,6 +497,17 @@ def iter_autonomous_intake_pipeline(
         order_amount_inr=order_amount_inr,
         has_attachment=has_attachment or bool(img_bytes),
         now_iso=now_iso,
+        strict_clean_only=True,
+    )
+
+    auto_ok, auto_reason = can_autonomously_resolve(
+        understanding=understanding,
+        context=context,
+        policy=policy,
+        pattern=pattern,
+        simulated_remedy=simulated_remedy,
+        has_missing_photo=has_missing_photo,
+        autopilot_mode=False,
     )
 
     if simulated_remedy:
@@ -583,7 +517,7 @@ def iter_autonomous_intake_pipeline(
         policy.human_review_required = False
         final_status = "RESOLVED"
         autonomy_tier = "L3_SAFE_AUTONOMOUS"
-    elif pattern.autonomous_resolution:
+    elif auto_ok:
         final_status = "RESOLVED"
         autonomy_tier = "L3_SAFE_AUTONOMOUS"
     elif pattern.escalation_target in {"OPS_MANAGER", "QA_REVIEWER"} or understanding.food_safety_cue:
@@ -628,14 +562,21 @@ def iter_autonomous_intake_pipeline(
     save_recommendation(conn, bundle)
 
     conn.execute(
-        "UPDATE cases SET status = ?, updated_at_ist = ? WHERE case_id = ?",
-        (final_status, now_iso, cid),
+        """
+        UPDATE cases
+        SET status = ?,
+            assigned_to = CASE WHEN ? = 'RESOLVED' THEN 'ai-autopilot-l3' ELSE assigned_to END,
+            resolved_at_utc = CASE WHEN ? = 'RESOLVED' THEN ? ELSE resolved_at_utc END,
+            updated_at_ist = ?
+        WHERE case_id = ?
+        """,
+        (final_status, final_status, final_status, now_iso, now_iso, cid),
     )
 
     send_status = (
         "SIMULATED_WALLET_CREDIT_ISSUED"
         if simulated_remedy
-        else ("AUTONOMOUS_BOT_RESOLVED" if pattern.autonomous_resolution else "BOT_ESCALATION_NOTICE")
+        else (f"AUTONOMOUS_BOT_RESOLVED ({auto_reason})" if auto_ok else "BOT_ESCALATION_NOTICE")
     )
     conn.execute(
         """INSERT INTO customer_communications

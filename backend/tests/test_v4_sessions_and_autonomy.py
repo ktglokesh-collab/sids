@@ -285,3 +285,64 @@ def test_clean_account_simulated_wallet_refund_and_streaming(tmp_path: Path):
         assert "repeated" in interp["headline"].lower()
         assert "madhapur" in interp["area_pattern_note"].lower()
         assert interp["routed_label"] == "Raised to Operations"
+
+
+def test_high_autonomy_autopilot_sweep_auto_capas_and_override(tmp_path: Path):
+    app = create_app(db_path=tmp_path / "autopilot.db")
+    with TestClient(app) as client:
+        cust_headers = {
+            "X-Role": "customer",
+            "X-Actor-Id": "CUST-DEMO-CLEAN",
+            "X-Customer-Id": "CUST-DEMO-CLEAN",
+        }
+        ops_headers = {"X-Role": "ops_manager", "X-Actor-Id": "ops-mgr-01"}
+
+        # 1. Clean account delayed delivery autonomously resolves with ₹25 care gesture credit
+        r_delay = client.post(
+            "/api/v1/customer/chat",
+            headers=cust_headers,
+            json={
+                "customer_id": "CUST-DEMO-CLEAN",
+                "order_id": "ORD-DEMO-CLEAN-1",
+                "message": "My milk arrived very late after 8 am today.",
+            },
+        )
+        assert r_delay.status_code == 200
+        d_body = r_delay.json()
+        assert d_body["status"] == "RESOLVED"
+        assert d_body["agent_run"]["autonomy_tier"] == "L3_SAFE_AUTONOMOUS"
+        assert d_body["simulated_remedy"]["amount_inr"] == 25.0
+        assert d_body["simulated_remedy"]["policy_clause"] == "POL-DELAY-01"
+
+        # 2. Customer role cannot run Autopilot sweep
+        r_forbid = client.post("/api/v1/agent/autopilot/sweep", headers=cust_headers)
+        assert r_forbid.status_code == 403
+
+        # 3. Staff runs Autopilot sweep across seeded queue -> achieves high autonomous resolution + auto-CAPAs
+        r_sweep = client.post("/api/v1/agent/autopilot/sweep?max_cases=500", headers=ops_headers)
+        assert r_sweep.status_code == 200
+        sw = r_sweep.json()
+        assert sw["scanned"] >= 300
+        assert sw["autonomously_resolved"] >= 100
+        assert sw["auto_capas_created"] >= 2
+        assert sw["stats"]["autonomy_rate_pct"] >= 50.0
+        assert "L3" in sw["stats"]["maturity_level"]
+
+        # 4. AI_RESOLVED queue filter returns AI-handled cases cleanly
+        r_q_ai = client.get(
+            "/api/v1/queue?status=AI_RESOLVED&limit=20",
+            headers={"X-Role": "agent", "X-Actor-Id": "agent-1"},
+        )
+        assert r_q_ai.status_code == 200
+        assert len(r_q_ai.json()["items"]) >= 1
+
+        # 5. Supervisor override reopens an AI-resolved case with rationale
+        ai_cid = d_body["case_id"]
+        r_ovr = client.post(
+            f"/api/v1/cases/{ai_cid}/override",
+            headers={"X-Role": "agent", "X-Actor-Id": "supervisor-01"},
+            json={"rationale": "Supervisor spot check on morning route.", "expected_case_version": 1},
+        )
+        assert r_ovr.status_code == 200
+        assert r_ovr.json()["new_status"] == "PENDING_APPROVAL"
+        assert r_ovr.json()["version"] == 2
