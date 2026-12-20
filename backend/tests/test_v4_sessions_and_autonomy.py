@@ -1,0 +1,183 @@
+"""Tests for persisted chat sessions, 5-stage agentic pipeline, observability, and v3 corpus seeding."""
+
+import sys
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+
+
+def test_persisted_session_threading_and_5_stage_agent_trace(tmp_path: Path):
+    app = create_app(db_path=tmp_path / "sessions.db")
+    with TestClient(app) as client:
+        cust_headers = {
+            "X-Role": "customer",
+            "X-Actor-Id": "CUST-DEMO-CLEAN",
+            "X-Customer-Id": "CUST-DEMO-CLEAN",
+        }
+
+        # 1. Create persisted session explicitly
+        r_sess = client.post(
+            "/api/v1/sessions?customer_id=CUST-DEMO-CLEAN&title=Morning%20Pouch%20Issue",
+            headers=cust_headers,
+        )
+        assert r_sess.status_code == 200
+        assert "X-Request-ID" in r_sess.headers
+        sess_id = r_sess.json()["session_id"]
+
+        # 2. First customer chat message binds to sess_id & creates new case
+        r_m1 = client.post(
+            "/api/v1/customer/chat",
+            headers=cust_headers,
+            json={
+                "customer_id": "CUST-DEMO-CLEAN",
+                "session_id": sess_id,
+                "message": "Morning milk pouch was leaking slightly in delivery.",
+            },
+        )
+        assert r_m1.status_code == 200
+        b1 = r_m1.json()
+        assert b1["session_id"] == sess_id
+        case_id = b1["case_id"]
+        assert b1["agent_run"]["autonomy_tier"].startswith("L")
+        assert len(b1["agent_run"]["steps"]) == 5
+
+        # 3. Second message in same session threads onto SAME case as repeat contact #2
+        r_m2 = client.post(
+            "/api/v1/customer/chat",
+            headers=cust_headers,
+            json={
+                "customer_id": "CUST-DEMO-CLEAN",
+                "session_id": sess_id,
+                "message": "Checking again — pouch seal is dripping on the counter.",
+            },
+        )
+        assert r_m2.status_code == 200
+        b2 = r_m2.json()
+        assert b2["case_id"] == case_id
+        assert b2["agent_run"]["autonomy_tier"] in {
+            "L2_GUIDED_AGENT_DRAFT",
+            "L2_SPECIALIST_ESCALATE",
+        }
+        assert len(b2["agent_run"]["steps"]) == 5
+
+        # 3b. Separate session with food-safety cue triggers L1_URGENT_ESCALATE + QA gate
+        r_safe = client.post(
+            "/api/v1/customer/chat",
+            headers=cust_headers,
+            json={
+                "customer_id": "CUST-DEMO-CLEAN",
+                "message": "Found a small plastic piece inside my milk pouch today.",
+            },
+        )
+        assert r_safe.status_code == 200
+        assert r_safe.json()["status"] == "ESCALATED"
+        assert r_safe.json()["agent_run"]["autonomy_tier"] == "L1_URGENT_ESCALATE"
+
+        # 4. Reload session detail & confirm all 4 turns persisted cleanly
+        r_hist = client.get(f"/api/v1/sessions/{sess_id}", headers=cust_headers)
+        assert r_hist.status_code == 200
+        hist = r_hist.json()
+        assert hist["session"]["active_case_id"] == case_id
+        assert len(hist["messages"]) == 4
+        assert [m["sender"] for m in hist["messages"]] == [
+            "customer",
+            "assistant",
+            "customer",
+            "assistant",
+        ]
+
+        # 5. IDOR protection: other customer gets canonical 403 error envelope
+        r_idor = client.get(
+            f"/api/v1/sessions/{sess_id}",
+            headers={
+                "X-Role": "customer",
+                "X-Actor-Id": "CUST-DEMO-AREA",
+                "X-Customer-Id": "CUST-DEMO-AREA",
+            },
+        )
+        assert r_idor.status_code == 403
+        assert r_idor.json()["error"]["code"] == "FORBIDDEN"
+        assert "request_id" in r_idor.json()["error"]
+
+        # 6. Agent trace endpoint blocked for customers, visible for staff
+        r_trace_forbid = client.get(
+            f"/api/v1/cases/{case_id}/agent-trace",
+            headers=cust_headers,
+        )
+        assert r_trace_forbid.status_code == 403
+
+        staff_headers = {"X-Role": "agent", "X-Actor-Id": "agent-hyd-01"}
+        r_trace = client.get(
+            f"/api/v1/cases/{case_id}/agent-trace",
+            headers=staff_headers,
+        )
+        assert r_trace.status_code == 200
+        trace_data = r_trace.json()
+        assert len(trace_data["runs"]) == 2
+        assert len(trace_data["runs"][0]["steps"]) == 5
+        assert len(trace_data["source_snapshots"]) >= 1
+
+        # 7. Confirm repeat contact tracked on case detail
+        r_case = client.get(f"/api/v1/cases/{case_id}", headers=staff_headers)
+        assert r_case.status_code == 200
+        interactions = r_case.json()["interactions"]
+        assert len(interactions) == 2
+        assert interactions[1]["contact_sequence"] == 2
+        assert interactions[1]["is_repeat_contact"] is True
+
+
+def test_observability_runtime_metrics_and_exports(tmp_path: Path):
+    app = create_app(db_path=tmp_path / "obs.db")
+    with TestClient(app) as client:
+        ops_headers = {"X-Role": "ops_manager", "X-Actor-Id": "ops-mgr-01"}
+
+        # Missing case triggers canonical NOT_FOUND + X-Request-ID
+        r_nf = client.get("/api/v1/cases/CASE-DOES-NOT-EXIST", headers=ops_headers)
+        assert r_nf.status_code == 404
+        assert r_nf.json()["error"]["code"] == "NOT_FOUND"
+        assert r_nf.headers.get("X-Request-ID")
+
+        # Runtime telemetry + seeded demo session presence
+        r_rtm = client.get("/api/v1/metrics/runtime", headers=ops_headers)
+        assert r_rtm.status_code == 200
+        rtm = r_rtm.json()
+        assert rtm["runtime"]["requests_total"] >= 1
+        assert rtm["storage"]["sessions"] >= 1
+        assert rtm["storage"]["agent_runs"] >= 1
+        assert rtm["storage"]["qa_conclusions"] >= 1
+
+        # Seeded session for CUST-DEMO-AREA survives app startup cleanly
+        r_area_sess = client.get(
+            "/api/v1/sessions/SESS-DEMO-AREA-1",
+            headers={
+                "X-Role": "customer",
+                "X-Actor-Id": "CUST-DEMO-AREA",
+                "X-Customer-Id": "CUST-DEMO-AREA",
+            },
+        )
+        assert r_area_sess.status_code == 200
+        assert len(r_area_sess.json()["messages"]) == 2
+
+        # Exports return valid payloads
+        r_csv = client.get("/api/v1/ops/export/incidents.csv", headers=ops_headers)
+        assert r_csv.status_code == 200
+        assert "incident_id" in r_csv.text
+
+        r_json = client.get("/api/v1/ops/export/audit.json", headers=ops_headers)
+        assert r_json.status_code == 200
+        assert r_json.json()["synthetic_demo_only"] is True
+
+
+def test_seed_v3_corpus_bulk_loader(tmp_path: Path):
+    backend_root = Path(__file__).resolve().parent.parent
+    if str(backend_root) not in sys.path:
+        sys.path.insert(0, str(backend_root))
+    from scripts.seed_v3_corpus import V3_DIR, load_v3_into_db
+
+    assert V3_DIR.exists(), f"Missing synthetic_v3 corpus at {V3_DIR}"
+    summary = load_v3_into_db(db_path=tmp_path / "bulk_v3.db")
+    assert summary["orders"] >= 10000
+    assert summary["cases"] >= 2200
+    assert summary["interactions"] >= 2640

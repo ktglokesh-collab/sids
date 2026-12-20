@@ -14,7 +14,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { Customer360, CustomerAccount } from "../api";
+import { Customer360, CustomerAccount, ChatSessionSummary } from "../api";
 import { Badge, Modal } from "./ui";
 
 const QUICK_STARTS = [
@@ -30,6 +30,9 @@ export function CustomerPortal({
   activeCustId,
   onSelectCustomer,
   cust360,
+  sessions,
+  activeSessionId,
+  onSelectSession,
   chatHistory,
   chatMsg,
   setChatMsg,
@@ -46,6 +49,9 @@ export function CustomerPortal({
   activeCustId: string;
   onSelectCustomer: (id: string) => void;
   cust360: Customer360 | null;
+  sessions: ChatSessionSummary[];
+  activeSessionId: string | null;
+  onSelectSession: (sessionId: string) => void;
   chatHistory: Array<{ who: "user" | "bot"; text: string; image?: string; meta?: Record<string, unknown>; error?: boolean }>;
   chatMsg: string;
   setChatMsg: (v: string) => void;
@@ -296,7 +302,24 @@ export function CustomerPortal({
                 </button>
               </div>
 
-              <div className="mt-3">
+              <div className="mt-3 space-y-2">
+                {sessions.length > 0 && (
+                  <select
+                    aria-label="Saved conversation session"
+                    value={activeSessionId || ""}
+                    onChange={(e) => {
+                      if (e.target.value) onSelectSession(e.target.value);
+                    }}
+                    className="h-9 w-full rounded-xl border border-[#D4CFC7] bg-white px-3 text-xs font-semibold text-[#070608] focus:border-[#070608] focus:outline-none"
+                  >
+                    {sessions.map((s) => (
+                      <option key={s.session_id} value={s.session_id}>
+                        {s.title} ({s.message_count} msg{s.message_count === 1 ? "" : "s"}
+                        {s.active_case_id ? ` · ${s.active_case_id}` : ""})
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <select
                   aria-label="Select order reference"
                   value={selectedOrderId}
@@ -357,21 +380,35 @@ export function CustomerPortal({
                         />
                       )}
                       <p className="whitespace-pre-wrap">{m.text}</p>
-                      {m.meta && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#EFECE6] pt-2 text-xs text-[#6A616B]">
-                          <span className="font-mono font-bold text-[#070608]">
-                            {String(m.meta.case_id)}
-                          </span>
-                          <Badge tone={m.meta.status === "ESCALATED" ? "rose" : "amber"}>
-                            {String(m.meta.status)}
-                          </Badge>
-                          {Boolean((m.meta.understanding as Record<string, unknown> | undefined)?.food_safety_cue) && (
-                            <span className="inline-flex items-center gap-1 font-semibold text-rose-700">
-                              <ShieldAlert className="h-3.5 w-3.5" /> QA Priority
-                            </span>
-                          )}
-                        </div>
-                      )}
+                      {m.who === "bot" && m.meta && (() => {
+                        const tier =
+                          m.meta.autonomy_tier ||
+                          (m.meta.agent_run as Record<string, unknown> | undefined)?.autonomy_tier;
+                        return (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#EFECE6] pt-2 text-xs text-[#6A616B]">
+                            {Boolean(m.meta.case_id) && (
+                              <span className="font-mono font-bold text-[#070608]">
+                                {String(m.meta.case_id)}
+                              </span>
+                            )}
+                            {Boolean(m.meta.status) && (
+                              <Badge tone={m.meta.status === "ESCALATED" ? "rose" : "amber"}>
+                                {String(m.meta.status)}
+                              </Badge>
+                            )}
+                            {Boolean(tier) && (
+                              <span className="rounded-full bg-[#DFF7FF] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0B4F6C]">
+                                {String(tier).split("_")[0]}
+                              </span>
+                            )}
+                            {Boolean((m.meta.understanding as Record<string, unknown> | undefined)?.food_safety_cue) && (
+                              <span className="inline-flex items-center gap-1 font-semibold text-rose-700">
+                                <ShieldAlert className="h-3.5 w-3.5" /> QA Priority
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))

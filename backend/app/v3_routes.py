@@ -801,6 +801,96 @@ def register_v3_routes(app, get_actor_dep) -> None:
             headers={"Content-Disposition": 'attachment; filename="resolveiq_audit_export.json"'},
         )
 
+    @router.get("/sessions")
+    def list_sessions(
+        customer_id: str = Query(...),
+        actor: ActorContext = Depends(get_actor_dep),
+    ):
+        if actor.role == Role.CUSTOMER and actor.customer_id != customer_id:
+            raise HTTPException(status_code=403, detail="Forbidden: cannot list another customer's sessions.")
+        rows = db().execute(
+            "SELECT * FROM chat_sessions WHERE customer_id = ? ORDER BY updated_at_utc DESC LIMIT 30",
+            (customer_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    @router.post("/sessions")
+    def create_session_endpoint(
+        customer_id: str = Query(...),
+        title: Optional[str] = Query(default="New Care Conversation"),
+        actor: ActorContext = Depends(get_actor_dep),
+    ):
+        if actor.role == Role.CUSTOMER and actor.customer_id != customer_id:
+            raise HTTPException(status_code=403, detail="Forbidden.")
+        from .agentic_orchestrator import ensure_session
+        return ensure_session(db(), customer_id=customer_id, title=title)
+
+    @router.get("/sessions/{session_id}")
+    def get_session_detail(
+        session_id: str,
+        actor: ActorContext = Depends(get_actor_dep),
+    ):
+        conn = db()
+        sess = conn.execute(
+            "SELECT * FROM chat_sessions WHERE session_id = ?", (session_id,)
+        ).fetchone()
+        if not sess:
+            raise HTTPException(status_code=404, detail="Session not found")
+        if actor.role == Role.CUSTOMER and sess["customer_id"] != actor.customer_id:
+            raise HTTPException(status_code=403, detail="Forbidden: session belongs to another customer.")
+        msgs = conn.execute(
+            "SELECT * FROM chat_messages WHERE session_id = ? ORDER BY message_id ASC",
+            (session_id,),
+        ).fetchall()
+        out_msgs = []
+        for m in msgs:
+            d = dict(m)
+            d["meta"] = json.loads(d["meta_json"]) if d["meta_json"] else {}
+            if d["attachment_id"]:
+                tok, _ = sign_attachment_token(d["attachment_id"])
+                d["attachment_url"] = f"/api/v1/attachments/{d['attachment_id']}?thumb=true&token={tok}"
+            out_msgs.append(d)
+        return {"session": dict(sess), "messages": out_msgs}
+
+    @router.get("/cases/{case_id}/agent-trace")
+    def get_case_agent_trace(
+        case_id: str,
+        actor: ActorContext = Depends(get_actor_dep),
+    ):
+        if actor.role == Role.CUSTOMER:
+            raise HTTPException(status_code=403, detail="Agent execution traces are internal only.")
+        conn = db()
+        runs = conn.execute(
+            "SELECT * FROM agent_runs WHERE case_id = ? ORDER BY created_at_utc DESC",
+            (case_id,),
+        ).fetchall()
+        snaps = conn.execute(
+            "SELECT entity_type, entity_id, source_system, source_label, freshness_status, snapshot_hash, retrieved_at_utc FROM source_context_snapshots WHERE case_id = ? ORDER BY snapshot_id DESC",
+            (case_id,),
+        ).fetchall()
+        return {
+            "case_id": case_id,
+            "runs": [{**dict(r), "steps": json.loads(r["steps_json"] or "[]")} for r in runs],
+            "source_snapshots": [dict(s) for s in snaps],
+        }
+
+    @router.get("/metrics/runtime")
+    def get_runtime_metrics(actor: ActorContext = Depends(get_actor_dep)):
+        if actor.role == Role.CUSTOMER:
+            raise HTTPException(status_code=403, detail="Forbidden.")
+        from .observability import runtime_metrics
+        conn = db()
+        return {
+            "runtime": runtime_metrics.snapshot(),
+            "storage": {
+                "cases": conn.execute("SELECT COUNT(*) FROM cases").fetchone()[0],
+                "interactions": conn.execute("SELECT COUNT(*) FROM interactions").fetchone()[0],
+                "sessions": conn.execute("SELECT COUNT(*) FROM chat_sessions").fetchone()[0],
+                "agent_runs": conn.execute("SELECT COUNT(*) FROM agent_runs").fetchone()[0],
+                "qa_conclusions": conn.execute("SELECT COUNT(*) FROM qa_conclusions").fetchone()[0],
+            },
+        }
+
     @router.get("/benchmark/runs")
     def get_benchmark_runs(actor: ActorContext = Depends(get_actor_dep)):
         if actor.role == Role.CUSTOMER:

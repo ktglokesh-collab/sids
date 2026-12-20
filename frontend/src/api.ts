@@ -93,6 +93,81 @@ export interface CaseDetail {
   context_snapshot: Record<string, unknown> | null;
 }
 
+export interface ChatSessionSummary {
+  session_id: string;
+  customer_id: string;
+  title: string;
+  active_case_id: string | null;
+  status: string;
+  message_count: number;
+  last_message_preview: string | null;
+  created_at_utc: string;
+  updated_at_utc: string;
+}
+
+export interface ChatSessionMessage {
+  message_id: number;
+  session_id: string;
+  sender: "customer" | "assistant" | "system";
+  message_text: string;
+  case_id: string | null;
+  attachment_id: string | null;
+  attachment_url?: string | null;
+  meta: Record<string, unknown>;
+  created_at_utc: string;
+}
+
+export interface AgentRunStep {
+  step: string;
+  status: string;
+  latency_ms: number;
+  tools: string[];
+  summary: string;
+}
+
+export interface AgentRunTrace {
+  run_id: string;
+  case_id: string;
+  ticket_id: string | null;
+  autonomy_tier: string;
+  final_disposition: string;
+  total_latency_ms: number;
+  steps: AgentRunStep[];
+  created_at_utc: string;
+}
+
+export interface AgentTraceResponse {
+  case_id: string;
+  runs: AgentRunTrace[];
+  source_snapshots: Array<{
+    entity_type: string;
+    entity_id: string;
+    source_system: string;
+    source_label: string;
+    freshness_status: string;
+    snapshot_hash: string;
+    retrieved_at_utc: string;
+  }>;
+}
+
+export interface RuntimeMetricsResponse {
+  runtime: {
+    started_at_utc: string;
+    requests_total: number;
+    errors_4xx: number;
+    errors_5xx: number;
+    avg_latency_ms: number;
+    p95_latency_ms: number;
+  };
+  storage: {
+    cases: number;
+    interactions: number;
+    sessions: number;
+    agent_runs: number;
+    qa_conclusions: number;
+  };
+}
+
 async function req<T>(path: string, session: RoleSession, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -138,6 +213,7 @@ export const api = {
     payload: {
       customer_id: string;
       message: string;
+      session_id?: string;
       order_id?: string;
       has_attachment?: boolean;
       image_base64?: string;
@@ -147,6 +223,21 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  listSessions: (session: RoleSession, customerId: string) =>
+    req<ChatSessionSummary[]>(`/api/v1/sessions?customer_id=${encodeURIComponent(customerId)}`, session),
+  createSession: (session: RoleSession, customerId: string, title = "Care Conversation") =>
+    req<ChatSessionSummary>(
+      `/api/v1/sessions?customer_id=${encodeURIComponent(customerId)}&title=${encodeURIComponent(title)}`,
+      session,
+      { method: "POST" }
+    ),
+  getSession: (session: RoleSession, sessionId: string) =>
+    req<{ session: ChatSessionSummary; messages: ChatSessionMessage[] }>(
+      `/api/v1/sessions/${encodeURIComponent(sessionId)}`,
+      session
+    ),
+  getAgentTrace: (session: RoleSession, caseId: string) =>
+    req<AgentTraceResponse>(`/api/v1/cases/${encodeURIComponent(caseId)}/agent-trace`, session),
   listCases: (session: RoleSession, limit = 100) =>
     req<CaseSummary[]>(`/api/v1/cases?limit=${limit}`, session),
   getCase: (session: RoleSession, caseId: string) =>
@@ -300,6 +391,10 @@ export const api = {
     }>("/api/v1/ops/metrics", session),
   listPolicyVersions: (session: RoleSession) =>
     req<Array<Record<string, unknown>>>("/api/v1/policy/versions", session),
+  getRuntimeMetrics: (session: RoleSession) =>
+    req<RuntimeMetricsResponse>("/api/v1/metrics/runtime", session),
+  getBenchmarkRuns: (session: RoleSession) =>
+    req<Record<string, unknown>>("/api/v1/benchmark/runs", session),
   listAudit: (session: RoleSession, limit = 40) =>
     req<Array<Record<string, unknown>>>(`/api/v1/audit?limit=${limit}`, session),
 };

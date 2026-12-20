@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ClipboardList, Download, Info, ShieldCheck, UserPlus, Wrench } from "lucide-react";
+import { ClipboardList, Cpu, Download, Gauge, Info, Scale, ShieldCheck, UserPlus, Wrench } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -12,9 +12,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { RuntimeMetricsResponse } from "../api";
 import { Badge } from "./ui";
 
-type OpsSubTab = "operations" | "qa_review" | "investigation";
+type OpsSubTab = "operations" | "qa_review" | "investigation" | "governance";
 
 const KPI_TINTS = [
   "bg-[#DFF7FF]",
@@ -30,6 +31,9 @@ export function OpsCommand({
   incidents,
   qaCases,
   capas,
+  policyVersions,
+  runtimeMetrics,
+  benchmarkReport,
   onAssignIncident,
   onAddIncidentNote,
   onRecordDisposition,
@@ -47,6 +51,9 @@ export function OpsCommand({
   incidents: Array<Record<string, unknown>>;
   qaCases: Array<Record<string, unknown>>;
   capas: Array<Record<string, unknown>>;
+  policyVersions: Array<Record<string, unknown>>;
+  runtimeMetrics: RuntimeMetricsResponse | null;
+  benchmarkReport: Record<string, unknown> | null;
   onAssignIncident: (incId: string, ownerId: string) => Promise<void>;
   onAddIncidentNote: (incId: string, hypothesis: string, note: string) => Promise<void>;
   onRecordDisposition: (incId: string, disposition: string, note: string) => Promise<void>;
@@ -128,6 +135,7 @@ export function OpsCommand({
                   ["operations", "Operations"],
                   ["qa_review", "QA Review"],
                   ["investigation", "Incident Investigation"],
+                  ["governance", "Governance & Metrics"],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -135,7 +143,9 @@ export function OpsCommand({
                   type="button"
                   onClick={() => setSubTab(id)}
                   className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                    subTab === id ? "bg-white text-[#070608] shadow-xs" : "text-[#4A404B] hover:text-[#070608]"
+                    subTab === id
+                      ? "bg-white text-[#070608] shadow-sm ring-1 ring-[#070608]/15"
+                      : "text-[#4A404B] hover:text-[#070608]"
                   }`}
                 >
                   {label}
@@ -654,6 +664,182 @@ export function OpsCommand({
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: POLICY GOVERNANCE, TELEMETRY & BENCHMARK */}
+        {subTab === "governance" && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              {/* Live Runtime & Storage Telemetry */}
+              <div className="rounded-[24px] bg-white p-6 shadow-[0_8px_28px_rgba(7,6,8,0.04)]">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 font-sf-display text-xl font-bold uppercase text-[#070608]">
+                    <Gauge className="h-5 w-5 text-[#78AFBF]" /> Runtime &amp; Storage Health
+                  </h2>
+                  <Badge tone="emerald">LIVE TELEMETRY</Badge>
+                </div>
+                {runtimeMetrics ? (
+                  <div className="mt-4 space-y-4">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div className="rounded-2xl bg-[#FAF9F7] p-3.5">
+                        <div className="text-[11px] font-bold uppercase text-[#6A616B]">Requests</div>
+                        <div className="mt-1 font-sf-display text-2xl font-bold text-[#070608] tabular-nums">
+                          {runtimeMetrics.runtime.requests_total}
+                        </div>
+                      </div>
+                      <div className="rounded-2xl bg-[#DFF7FF]/70 p-3.5">
+                        <div className="text-[11px] font-bold uppercase text-[#0B4F6C]">p95 Latency</div>
+                        <div className="mt-1 whitespace-nowrap font-sf-display text-2xl font-bold text-[#070608] tabular-nums">
+                          {Math.round(runtimeMetrics.runtime.p95_latency_ms)} <span className="text-base font-semibold">ms</span>
+                        </div>
+                      </div>
+                      <div className="rounded-2xl bg-[#F5EEE7] p-3.5">
+                        <div className="text-[11px] font-bold uppercase text-[#4A404B]">4xx Errors</div>
+                        <div className="mt-1 font-sf-display text-2xl font-bold text-[#070608] tabular-nums">
+                          {runtimeMetrics.runtime.errors_4xx}
+                        </div>
+                      </div>
+                      <div className="rounded-2xl bg-[#D8EDE2] p-3.5">
+                        <div className="text-[11px] font-bold uppercase text-[#0F3D24]">5xx Errors</div>
+                        <div className="mt-1 font-sf-display text-2xl font-bold text-[#0F3D24] tabular-nums">
+                          {runtimeMetrics.runtime.errors_5xx}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs text-[#4A404B]">
+                      <span className="rounded-full bg-[#FAF9F7] px-3 py-1 font-mono">
+                        Cases: {runtimeMetrics.storage.cases}
+                      </span>
+                      <span className="rounded-full bg-[#FAF9F7] px-3 py-1 font-mono">
+                        Interactions: {runtimeMetrics.storage.interactions}
+                      </span>
+                      <span className="rounded-full bg-[#FAF9F7] px-3 py-1 font-mono">
+                        Sessions: {runtimeMetrics.storage.sessions}
+                      </span>
+                      <span className="rounded-full bg-[#FAF9F7] px-3 py-1 font-mono">
+                        Agent Runs: {runtimeMetrics.storage.agent_runs}
+                      </span>
+                      <span className="rounded-full bg-[#FAF9F7] px-3 py-1 font-mono">
+                        QA Conclusions: {runtimeMetrics.storage.qa_conclusions}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-[#6A616B]">Runtime metrics unavailable.</p>
+                )}
+              </div>
+
+              {/* Held-out Synthetic Benchmark */}
+              <div className="rounded-[24px] bg-white p-6 shadow-[0_8px_28px_rgba(7,6,8,0.04)]">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 font-sf-display text-xl font-bold uppercase text-[#070608]">
+                    <Cpu className="h-5 w-5 text-[#78AFBF]" /> Held-Out Evaluation Benchmark
+                  </h2>
+                  <Badge tone="sky">SYNTHETIC V3</Badge>
+                </div>
+                {benchmarkReport && benchmarkReport.baselines ? (
+                  <div className="mt-4 space-y-4">
+                    {(() => {
+                      const baselines = benchmarkReport.baselines as Record<string, Record<string, unknown>>;
+                      const v3 = baselines.resolveiq_v3_pipeline || {};
+                      const kw = baselines.keyword_baseline || {};
+                      const inc = (benchmarkReport.incident_detection as Record<string, unknown>) || {};
+                      return (
+                        <>
+                          <div className="grid grid-cols-3 gap-3">
+                            <div className="rounded-2xl bg-[#D8EDE2] p-3.5">
+                              <div className="text-[11px] font-bold uppercase text-[#0F3D24]">Pipeline Macro F1</div>
+                              <div className="mt-1 font-sf-display text-2xl font-bold text-[#0F3D24] tabular-nums">
+                                {Number(v3.macro_f1 || 0).toFixed(3)}
+                              </div>
+                              <div className="text-[11px] text-[#0F3D24]/80">
+                                vs Keyword {Number(kw.macro_f1 || 0).toFixed(3)}
+                              </div>
+                            </div>
+                            <div className="rounded-2xl bg-[#FCE4DF]/75 p-3.5">
+                              <div className="text-[11px] font-bold uppercase text-[#8E2416]">P0 Safety Recall</div>
+                              <div className="mt-1 font-sf-display text-2xl font-bold text-[#8E2416] tabular-nums">
+                                {(Number(benchmarkReport.adversarial_p0_safety_recall || 0) * 100).toFixed(0)}%
+                              </div>
+                              <div className="text-[11px] text-[#8E2416]/80">Adversarial stress</div>
+                            </div>
+                            <div className="rounded-2xl bg-[#FBD880]/35 p-3.5">
+                              <div className="text-[11px] font-bold uppercase text-[#332502]">Planted Signal</div>
+                              <div className="mt-1 font-sf-display text-2xl font-bold text-[#070608] tabular-nums">
+                                {(Number(inc.planted_recall || 0) * 100).toFixed(0)}%
+                              </div>
+                              <div className="text-[11px] text-[#4A404B]">
+                                Neg. false-pos: {String(inc.negative_controls_escalated ?? 0)}
+                              </div>
+                            </div>
+                          </div>
+                          <p className="text-xs text-[#6A616B]">
+                            Evaluated on {String(benchmarkReport.test_initial_cases || 0)} held-out test cases ·{" "}
+                            {String(benchmarkReport.disclaimer || "")}
+                          </p>
+                        </>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-[#6A616B]">No held-out benchmark report loaded yet.</p>
+                )}
+              </div>
+            </div>
+
+            {/* Policy Version Governance */}
+            <div className="rounded-[24px] bg-white p-6 shadow-[0_8px_28px_rgba(7,6,8,0.04)]">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 font-sf-display text-xl font-bold uppercase text-[#070608]">
+                  <Scale className="h-5 w-5 text-[#78AFBF]" /> Policy Version Governance
+                </h2>
+                <Badge tone="amber">DEMO_POLICY_ONLY</Badge>
+              </div>
+              <p className="mt-1 text-sm text-[#4A404B]">
+                Tracks active synthetic demo rules vs unapproved external policy diffs. Autonomous refunds remain strictly disabled.
+              </p>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#EFECE6] text-xs font-bold uppercase tracking-wider text-[#6A616B]">
+                    <tr>
+                      <th className="py-3 pr-4">Policy ID &amp; Name</th>
+                      <th className="py-3 pr-4">Status</th>
+                      <th className="py-3 pr-4">Effective From</th>
+                      <th className="py-3">Owner &amp; Source Reference</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F5EEE7]">
+                    {policyVersions.map((pv) => (
+                      <tr key={String(pv.policy_version_id)}>
+                        <td className="py-3.5 pr-4">
+                          <div className="font-mono font-bold text-[#070608]">
+                            {String(pv.policy_version_id)}
+                          </div>
+                          <div className="text-xs text-[#4A404B]">{String(pv.policy_name)}</div>
+                        </td>
+                        <td className="py-3.5 pr-4">
+                          <Badge tone={pv.status === "DEMO_ONLY" ? "emerald" : "amber"}>
+                            {String(pv.status)}
+                          </Badge>
+                        </td>
+                        <td className="py-3.5 pr-4 text-xs text-[#6A616B]">
+                          {String(pv.effective_from || pv.created_at_utc || "").slice(0, 16)}
+                        </td>
+                        <td className="py-3.5 text-sm text-[#4A404B]">
+                          <div>{String(pv.source_and_owner || "")}</div>
+                          {Boolean(pv.source_document_ref) && (
+                            <div className="mt-0.5 font-mono text-[11px] text-[#6A616B]">
+                              {String(pv.source_document_ref)} · #{String(pv.content_hash || "")}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}

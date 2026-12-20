@@ -1,6 +1,6 @@
 {
   "benchmark": "ResolveIQ v3 Synthetic Held-Out Test Split",
-  "evaluated_at_utc": "2026-12-19T16:54:54.928573+00:00",
+  "evaluated_at_utc": "2026-12-20T00:09:41.387519+00:00",
   "test_initial_cases": 538,
   "baselines": {
     "keyword_baseline": {

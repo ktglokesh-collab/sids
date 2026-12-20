@@ -409,13 +409,15 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
 def save_understanding(
     conn: sqlite3.Connection, case_id: str, u: Any
 ) -> None:
+    details = u.model_dump() if hasattr(u, "model_dump") else {}
     conn.execute(
         """
         INSERT OR REPLACE INTO understanding_outputs (
             ticket_id, case_id, language_code, english_translation, category, urgency,
             food_safety_cue, natural_variation_cue, extracted_order_ref, extracted_batch_ref,
-            image_observation, confidence, model_provider, model_version, prompt_hash, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            image_observation, confidence, model_provider, model_version, prompt_hash,
+            created_at, details_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             u.ticket_id,
@@ -434,6 +436,7 @@ def save_understanding(
             u.model_version,
             u.prompt_hash,
             datetime.now(timezone.utc).isoformat(),
+            json.dumps(details, ensure_ascii=False),
         ),
     )
 
@@ -482,14 +485,18 @@ def save_context_snapshot(conn: sqlite3.Connection, ctx: Any) -> None:
 
 def save_recommendation(conn: sqlite3.Connection, bundle: Any) -> None:
     p = bundle.policy
+    checks_serialized = json.dumps(
+        [c.model_dump() if hasattr(c, "model_dump") else c for c in getattr(p, "checks", [])],
+        ensure_ascii=False,
+    )
     conn.execute(
         """
         INSERT OR REPLACE INTO policy_recommendations (
             case_id, ticket_id, recommendation, reason_codes_json, policy_id, policy_version,
             source_status, supporting_evidence_json, missing_information_json, required_approver,
             autonomy_level, human_review_required, decision_confidence, limitations_json,
-            draft_reply, draft_language, explainability_summary, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            draft_reply, draft_language, explainability_summary, created_at, checks_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             bundle.case_id,
@@ -510,6 +517,7 @@ def save_recommendation(conn: sqlite3.Connection, bundle: Any) -> None:
             bundle.draft_language,
             bundle.explainability_summary,
             datetime.now(timezone.utc).isoformat(),
+            checks_serialized,
         ),
     )
 
@@ -981,6 +989,67 @@ def _seed_demo_scenarios(conn: sqlite3.Connection) -> None:
     _seed_prior_case(conn, "CUST-DEMO-TAMPER", "CASE-D-TMP-P1", "TKT-D-TMP-P1", "Bengaluru", "Milk missing from gate", "MISSED_DELIVERY", "2026-12-03T07:30:00+05:30")
     _seed_prior_case(conn, "CUST-DEMO-TAMPER", "CASE-D-TMP-P2", "TKT-D-TMP-P2", "Bengaluru", "Packet not found today", "MISSED_DELIVERY", "2026-12-06T07:30:00+05:30")
     _seed_prior_case(conn, "CUST-DEMO-TAMPER", "CASE-D-TMP-P3", "TKT-D-TMP-P3", "Bengaluru", "Missed delivery claim", "MISSED_DELIVERY", "2026-12-09T07:30:00+05:30")
+
+    # Seed persisted chat sessions, messages, agent traces, and a human QA conclusion for rich out-of-the-box demo state
+    _seed_rich_session_and_qa(conn)
+
+
+def _seed_rich_session_and_qa(conn: sqlite3.Connection) -> None:
+    """Seed persisted session history, agent_runs trace, and human QA conclusion idempotently."""
+    if not conn.execute("SELECT 1 FROM chat_sessions WHERE session_id = 'SESS-DEMO-AREA-1'").fetchone():
+        conn.execute(
+            """
+            INSERT INTO chat_sessions (
+                session_id, customer_id, title, active_case_id, status,
+                message_count, last_message_preview, created_at_utc, updated_at_utc
+            ) VALUES ('SESS-DEMO-AREA-1', 'CUST-DEMO-AREA', 'Missed Delivery · Madhapur', 'CASE-D-AREA-P2', 'RESOLVED', 2, 'Missed drop again in Madhapur', '2026-12-07T02:10:00Z', '2026-12-07T02:15:00Z')
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO chat_messages (session_id, sender, message_text, case_id, meta_json, created_at_utc)
+            VALUES ('SESS-DEMO-AREA-1', 'customer', 'Missed drop again in Madhapur', 'CASE-D-AREA-P2', '{"ticket_id":"TKT-D-AREA-P2"}', '2026-12-07T02:10:00Z')
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO chat_messages (session_id, sender, message_text, case_id, meta_json, created_at_utc)
+            VALUES ('SESS-DEMO-AREA-1', 'assistant', 'Logged CASE-D-AREA-P2 and verified route RTE-HYD-PLANTED delivery record.', 'CASE-D-AREA-P2', '{"case_id":"CASE-D-AREA-P2","status":"RESOLVED"}', '2026-12-07T02:15:00Z')
+            """
+        )
+
+    if not conn.execute("SELECT 1 FROM agent_runs WHERE run_id = 'RUN-SEED-AREA-P2'").fetchone():
+        steps = [
+            {"step": "1_INTAKE_AND_SESSION", "status": "COMPLETED", "latency_ms": 4.2, "tools": ["ingest_interaction", "ensure_session"], "summary": "Session SESS-DEMO-AREA-1 -> CASE-D-AREA-P2"},
+            {"step": "2_MULTILINGUAL_UNDERSTANDING", "status": "COMPLETED", "latency_ms": 6.1, "tools": ["ai_gateway:seed"], "summary": "lang=en, cat=MISSED_DELIVERY, urgency=MEDIUM"},
+            {"step": "3_CONTEXT_PORT_LOOKUPS", "status": "COMPLETED", "latency_ms": 3.5, "tools": ["CustomerLookupPort", "OrderLookupPort", "RouteRiderLookupPort"], "summary": "route=RTE-HYD-PLANTED verified"},
+            {"step": "4_PATTERN_AND_EXPOSURE_RADAR", "status": "COMPLETED", "latency_ms": 5.0, "tools": ["analyze_patterns"], "summary": "Prior area complaints logged"},
+            {"step": "5_POLICY_AND_AUTONOMY_ROUTING", "status": "COMPLETED", "latency_ms": 3.8, "tools": ["evaluate_policy", "RefundOrReplacementPort:DISABLED"], "summary": "tier=L2_GUIDED_AGENT_DRAFT"},
+        ]
+        conn.execute(
+            """
+            INSERT INTO agent_runs (
+                run_id, case_id, ticket_id, autonomy_tier, final_disposition,
+                total_latency_ms, steps_json, created_at_utc
+            ) VALUES ('RUN-SEED-AREA-P2', 'CASE-D-AREA-P2', 'TKT-D-AREA-P2', 'L2_GUIDED_AGENT_DRAFT', 'RESOLVED', 23, ?, '2026-12-07T02:15:00Z')
+            """,
+            (json.dumps(steps),),
+        )
+
+    if not conn.execute("SELECT 1 FROM qa_conclusions WHERE case_id = 'CASE-D-AREA-P1'").fetchone():
+        conn.execute(
+            """
+            INSERT INTO qa_conclusions (
+                case_id, reviewer_id, reviewer_role, finding_status, checklist_json,
+                conclusion_notes, is_human_authored, created_at_utc
+            ) VALUES (
+                'CASE-D-AREA-P1', 'qa-lead-01', 'qa_reviewer', 'CONFIRMED_OPERATIONAL_ISSUE',
+                '{"visual_pack_inspected": true, "batch_trace_checked": true, "customer_claim_reviewed": true}',
+                'Corroborated route-level morning handoff delay on RTE-HYD-PLANTED across Madhapur cluster.',
+                1, '2026-12-06T09:00:00Z'
+            )
+            """
+        )
 
 
 def _seed_prior_case(

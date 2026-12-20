@@ -84,6 +84,7 @@ class CustomerChatRequest(BaseModel):
     order_id: Optional[str] = None
     has_attachment: bool = False
     image_base64: Optional[str] = None
+    session_id: Optional[str] = None
 
 
 def get_actor(
@@ -110,15 +111,19 @@ def create_app(db_path=DEFAULT_DB_PATH) -> FastAPI:
         finally:
             conn.close()
 
+    from .config import settings
+    from .observability import install_observability
+
     app = FastAPI(
         title="ResolveIQ API",
-        version="0.3.0",
+        version="0.4.0",
         description="Customer Resolution & Operational Intelligence (Sid's Farm PS2 — Synthetic Demo)",
         lifespan=lifespan,
     )
+    install_observability(app)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_origins=settings.allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -983,171 +988,25 @@ def create_app(db_path=DEFAULT_DB_PATH) -> FastAPI:
         req: CustomerChatRequest,
         x_gemini_key: Optional[str] = Header(default=None, alias="X-Gemini-Key"),
     ):
-        """Autonomous Customer AI Concierge: reads old orders & complaints, detects area/account patterns, and resolves or escalates."""
+        """5-Stage Autonomous Customer AI Concierge with persisted sessions, port lookups, and step tracing."""
+        from .agentic_orchestrator import run_autonomous_intake_pipeline
+
         conn = app.state.db
-        cust = conn.execute("SELECT * FROM customers WHERE customer_id = ?", (req.customer_id,)).fetchone()
-        if not cust:
-            raise HTTPException(status_code=404, detail="Customer not found.")
-
-        # Default to customer's latest order if not specified
-        order_ref = req.order_id
-        if not order_ref:
-            latest_ord = conn.execute(
-                "SELECT order_id FROM orders WHERE customer_id = ? ORDER BY scheduled_delivery_date DESC LIMIT 1",
-                (req.customer_id,),
-            ).fetchone()
-            if latest_ord:
-                order_ref = latest_ord["order_id"]
-
-        ts = int(datetime.now(timezone.utc).timestamp() * 1000) % 10000000
-        tid = f"TKT-CHAT-{ts}"
-        cid = f"CASE-CHAT-{ts}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-
-        ingest_interaction(
-            conn,
-            InteractionIngestRequest(
-                ticket_id=tid,
-                case_id=cid,
-                customer_provided_order_ref=order_ref,
-                channel="sid_app",
-                city=cust["city"],
-                complaint_text=req.message,
-                created_at_ist=now_iso,
-                has_attachment=req.has_attachment or bool(req.image_base64),
+        try:
+            return run_autonomous_intake_pipeline(
+                conn=conn,
                 customer_id=req.customer_id,
-            ),
-            actor_role="customer",
-            actor_id=req.customer_id,
-        )
-
-        # Strict classifier payload boundary + secure image validation/EXIF strip
-        img_bytes = None
-        stored_attachment = None
-        if req.image_base64:
-            from .attachments import decode_base64_image, process_and_store_image
-            try:
-                img_bytes = decode_base64_image(req.image_base64)
-                stored_attachment = process_and_store_image(
-                    conn, img_bytes, original_filename="customer_upload.png", case_id=cid, ticket_id=tid
-                )
-            except Exception as exc:
-                raise HTTPException(status_code=400, detail=f"Invalid image attachment: {exc}") from exc
-
-        understanding = analyze_complaint(
-            ClassifierPayload(
-                ticket_id=tid,
-                complaint_text=req.message,
-                has_attachment=req.has_attachment or bool(img_bytes),
-            ),
-            image_bytes=img_bytes,
-            api_key_override=x_gemini_key,
-        )
-        save_understanding(conn, cid, understanding)
-        conn.execute(
-            "UPDATE cases SET urgency = ?, predicted_category = ?, language_code = ?, qa_escalated = ? WHERE case_id = ?",
-            (
-                understanding.urgency,
-                understanding.category,
-                understanding.language_code,
-                1 if understanding.food_safety_cue else 0,
-                cid,
-            ),
-        )
-
-        context = resolve_context(conn, ticket_id=tid, extracted_order_ref=understanding.extracted_order_ref)
-        save_context_snapshot(conn, context)
-
-        # Analyze customer history + area peer patterns BEFORE deciding autonomous vs escalate
-        pattern = analyze_patterns(
-            conn,
-            customer_id=req.customer_id,
-            category=understanding.category,
-            order_id=context.order_id,
-            batch_id=context.batch_id,
-            route_id=context.route_id or cust["default_route_id"],
-            exclude_case_id=cid,
-        )
-
-        policy = evaluate_policy(
-            conn,
-            understanding=understanding,
-            context=context,
-            has_attachment=req.has_attachment or bool(img_bytes),
-        )
-        bundle = build_recommendation(cid, understanding, context, policy)
-        save_recommendation(conn, bundle)
-
-        if pattern.autonomous_resolution and pattern.recommended_bot_reply:
-            bot_reply = pattern.recommended_bot_reply
-            conn.execute(
-                "UPDATE cases SET status = 'RESOLVED', updated_at_ist = ? WHERE case_id = ?",
-                (now_iso, cid),
+                message=req.message,
+                order_id=req.order_id,
+                has_attachment=req.has_attachment,
+                image_base64=req.image_base64,
+                session_id=req.session_id,
+                gemini_key=x_gemini_key,
             )
-            conn.execute(
-                """INSERT INTO customer_communications
-                (case_id, direction, message_text, language_code, send_status, approved_by_role, approved_by_id, created_at)
-                VALUES (?, 'OUTBOUND', ?, ?, 'AUTONOMOUS_BOT_RESOLVED', 'ai_concierge', ?, ?)""",
-                (cid, bot_reply, understanding.language_code, understanding.model_provider, now_iso),
-            )
-            final_status = "RESOLVED"
-        else:
-            # Escalate to Agent, Ops Manager, or QA Reviewer
-            if pattern.escalation_target in {"OPS_MANAGER", "QA_REVIEWER"}:
-                final_status = "ESCALATED"
-                q_type = "QA_INVESTIGATION" if pattern.escalation_target == "QA_REVIEWER" else "OPS_DELIVERY_EXCEPTION"
-                o_role = "qa_reviewer" if pattern.escalation_target == "QA_REVIEWER" else "ops_manager"
-                conn.execute(
-                    """INSERT INTO investigations
-                    (case_id, queue_type, owner_role, status, notes, batch_id, route_id, created_at, updated_at)
-                    VALUES (?, ?, ?, 'OPEN', ?, ?, ?, ?, ?)""",
-                    (cid, q_type, o_role, pattern.explanation, context.batch_id, context.route_id or cust["default_route_id"], now_iso, now_iso),
-                )
-            else:
-                final_status = "PENDING_APPROVAL"
-
-            conn.execute(
-                "UPDATE cases SET status = ?, updated_at_ist = ? WHERE case_id = ?",
-                (final_status, now_iso, cid),
-            )
-            bot_reply = (
-                f"I've logged {cid} against order {context.order_id or 'pending verification'} "
-                f"({pattern.area}). Because this requires specialist verification "
-                f"({pattern.pattern_verdict.replace('_', ' ').lower()}), I've routed it directly to our "
-                f"{pattern.escalation_target.replace('_', ' ').title()} team with your order & history."
-            )
-            conn.execute(
-                """INSERT INTO customer_communications
-                (case_id, direction, message_text, language_code, send_status, approved_by_role, approved_by_id, created_at)
-                VALUES (?, 'OUTBOUND', ?, ?, 'BOT_ESCALATION_NOTICE', 'ai_concierge', ?, ?)""",
-                (cid, bot_reply, understanding.language_code, understanding.model_provider, now_iso),
-            )
-
-        record_audit_event(
-            conn,
-            entity_type="case",
-            entity_id=cid,
-            action="AI_CONCIERGE_TRIAGED",
-            actor_role="ai_concierge",
-            actor_id=understanding.model_provider,
-            details={
-                "pattern_verdict": pattern.pattern_verdict,
-                "autonomous_resolution": pattern.autonomous_resolution,
-                "escalation_target": pattern.escalation_target,
-                "area": pattern.area,
-            },
-        )
-        conn.commit()
-        return {
-            "case_id": cid,
-            "ticket_id": tid,
-            "status": final_status,
-            "bot_reply": bot_reply,
-            "understanding": understanding.model_dump(),
-            "context": context.model_dump(),
-            "pattern": pattern.model_dump(),
-            "policy": policy.model_dump(),
-        }
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid image attachment: {exc}") from exc
 
     @app.get("/api/v1/ops/area-patterns")
     def list_area_patterns(actor: ActorContext = Depends(get_actor)):

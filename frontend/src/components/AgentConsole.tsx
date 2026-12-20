@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Activity,
   AlertTriangle,
   Camera,
   Check,
+  Cpu,
   Database,
   Edit3,
   MessageSquareText,
@@ -12,7 +14,7 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
-import { CaseDetail, Customer360 } from "../api";
+import { AgentTraceResponse, CaseDetail, Customer360 } from "../api";
 import { Badge } from "./ui";
 
 export function AgentConsole({
@@ -25,6 +27,7 @@ export function AgentConsole({
   caseDetail,
   evidenceData,
   agentCust360,
+  agentTrace,
   draftReply,
   setDraftReply,
   rationale,
@@ -59,6 +62,7 @@ export function AgentConsole({
     demo_disclosure: string;
   } | null;
   agentCust360: Customer360 | null;
+  agentTrace: AgentTraceResponse | null;
   draftReply: string;
   setDraftReply: (v: string) => void;
   rationale: string;
@@ -68,6 +72,29 @@ export function AgentConsole({
   busy: boolean;
 }) {
   const [showFilters, setShowFilters] = useState(false);
+
+  // Keyboard shortcuts: Alt+J (next case), Alt+K (prev case), Alt+R (re-evaluate)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!e.altKey || queueItems.length === 0) return;
+      const key = e.key.toLowerCase();
+      if (key === "j" || key === "k") {
+        e.preventDefault();
+        const idx = queueItems.findIndex((c) => String(c.case_id) === selectedCaseId);
+        const nextIdx =
+          key === "j"
+            ? Math.min(queueItems.length - 1, Math.max(0, idx + 1))
+            : Math.max(0, idx - 1);
+        const targetId = String(queueItems[nextIdx]?.case_id || "");
+        if (targetId) onSelectCase(targetId);
+      } else if (key === "r" && selectedCaseId) {
+        e.preventDefault();
+        onRecommend();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [queueItems, selectedCaseId, onSelectCase, onRecommend]);
 
   const understanding = caseDetail?.internal_notes?.[0]?.understanding as Record<string, unknown> | undefined;
   const recommendation = caseDetail?.internal_notes?.[0]?.recommendation as Record<string, unknown> | undefined;
@@ -385,6 +412,87 @@ export function AgentConsole({
                       <p className="mt-1.5 text-[#070608]">{String(q.conclusion_notes)}</p>
                     </div>
                   ))}
+                </div>
+              )}
+            </section>
+
+            {/* 5. Autonomous Agent Pipeline Execution Trace */}
+            <section className="rounded-3xl border border-[#EFECE6] bg-white p-5 shadow-[0_4px_20px_rgba(7,6,8,0.03)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 font-sf-display text-base font-bold uppercase text-[#070608]">
+                  <Cpu className="h-4 w-4 text-[#78AFBF]" />
+                  Autonomous Agent Pipeline Trace
+                </h3>
+                {agentTrace?.runs?.[0] ? (
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      tone={
+                        agentTrace.runs[0].autonomy_tier.includes("URGENT")
+                          ? "rose"
+                          : agentTrace.runs[0].autonomy_tier.includes("SPECIALIST")
+                          ? "amber"
+                          : agentTrace.runs[0].autonomy_tier.includes("AUTONOMOUS")
+                          ? "emerald"
+                          : "sky"
+                      }
+                    >
+                      {agentTrace.runs[0].autonomy_tier}
+                    </Badge>
+                    <span className="font-mono text-xs font-semibold text-[#6A616B]">
+                      {agentTrace.runs[0].total_latency_ms} ms
+                    </span>
+                  </div>
+                ) : (
+                  <Badge tone="neutral">Idle</Badge>
+                )}
+              </div>
+
+              {!agentTrace?.runs?.length ? (
+                <p className="mt-2.5 text-sm text-[#6A616B]">
+                  No recorded autonomous intake run for this legacy case yet. Live customer chats record a full 5-stage tool trace here.
+                </p>
+              ) : (
+                <div className="mt-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF9F7] px-3.5 py-2 text-xs text-[#4A404B]">
+                    <span>
+                      Run <span className="font-mono font-bold text-[#070608]">{agentTrace.runs[0].run_id}</span>
+                    </span>
+                    <span>
+                      Disposition: <span className="font-semibold text-[#070608]">{agentTrace.runs[0].final_disposition}</span>
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {agentTrace.runs[0].steps.map((st, idx) => (
+                      <div key={idx} className="rounded-2xl border border-[#EFECE6] bg-[#FAF9F7]/70 p-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Activity className="h-3.5 w-3.5 text-[#0F3D24]" />
+                            <span className="font-mono font-bold text-[#070608]">{idx + 1}. {st.step}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[#6A616B]">{st.latency_ms} ms</span>
+                            <Badge tone="emerald">{st.status}</Badge>
+                          </div>
+                        </div>
+                        <p className="mt-1.5 text-[#4A404B]">{st.summary}</p>
+                        {st.tools?.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {st.tools.map((t) => (
+                              <span key={t} className="rounded-md bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0B4F6C] ring-1 ring-[#E5E2DC]">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {agentTrace.source_snapshots?.length > 0 && (
+                    <div className="border-t border-[#EFECE6] pt-2.5 text-[11px] text-[#6A616B]">
+                      Snapshot provenance:{" "}
+                      {agentTrace.source_snapshots.slice(0, 3).map((s) => `${s.entity_type}:${s.entity_id}#${s.snapshot_hash.slice(0, 8)}`).join(" · ")}
+                    </div>
+                  )}
                 </div>
               )}
             </section>

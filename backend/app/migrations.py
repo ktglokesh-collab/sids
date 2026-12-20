@@ -153,6 +153,41 @@ def run_migrations(conn: sqlite3.Connection) -> None:
             created_at_utc TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS chat_sessions (
+            session_id TEXT PRIMARY KEY,
+            customer_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            active_case_id TEXT,
+            status TEXT NOT NULL DEFAULT 'ACTIVE',
+            message_count INTEGER NOT NULL DEFAULT 0,
+            last_message_preview TEXT,
+            created_at_utc TEXT NOT NULL,
+            updated_at_utc TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS chat_messages (
+            message_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT NOT NULL,
+            sender TEXT NOT NULL,
+            message_text TEXT NOT NULL,
+            case_id TEXT,
+            attachment_id TEXT,
+            meta_json TEXT,
+            created_at_utc TEXT NOT NULL,
+            FOREIGN KEY (session_id) REFERENCES chat_sessions(session_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS agent_runs (
+            run_id TEXT PRIMARY KEY,
+            case_id TEXT NOT NULL,
+            ticket_id TEXT NOT NULL,
+            autonomy_tier TEXT NOT NULL,
+            final_disposition TEXT NOT NULL,
+            total_latency_ms INTEGER NOT NULL,
+            steps_json TEXT NOT NULL,
+            created_at_utc TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS ix_cases_queue_v3
             ON cases(status, urgency, updated_at_ist DESC);
         CREATE INDEX IF NOT EXISTS ix_interactions_case_seq
@@ -167,6 +202,12 @@ def run_migrations(conn: sqlite3.Connection) -> None:
             ON source_context_snapshots(case_id);
         CREATE INDEX IF NOT EXISTS ix_qa_conclusions_case
             ON qa_conclusions(case_id);
+        CREATE INDEX IF NOT EXISTS ix_chat_sessions_cust
+            ON chat_sessions(customer_id, updated_at_utc DESC);
+        CREATE INDEX IF NOT EXISTS ix_chat_messages_sess
+            ON chat_messages(session_id, message_id ASC);
+        CREATE INDEX IF NOT EXISTS ix_agent_runs_case
+            ON agent_runs(case_id, created_at_utc DESC);
         """
     )
 
